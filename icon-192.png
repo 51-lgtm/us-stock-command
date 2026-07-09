@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070b15">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>米国株司令室 ULTRA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070b15; --panel:#0c1322; --panel2:#111a2e; --line:rgba(56,189,248,.14);
+  --cyan:#38e1ff; --green:#2fe6a7; --red:#ff4d6d; --amber:#ffb454;
+  --txt:#dfe9f5; --mut:#8ea3bf; --dim:#5a6b85;
+  --num:'Rajdhani',ui-sans-serif; --jp:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  --nav-h:58px; --hud-h:52px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:15px}
+body{background:var(--bg);color:var(--txt);font-family:var(--jp);overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(56,189,248,.07), transparent 60%),
+    linear-gradient(rgba(56,189,248,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,.03) 1px, transparent 1px);
+  background-size:100% 100%, 44px 44px, 44px 44px;}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:98;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== BOOT ===== */
+#boot{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;transition:opacity .4s}
+#boot.off{opacity:0;pointer-events:none}
+.bootlogo{font-family:var(--num);font-size:1.5rem;font-weight:700;letter-spacing:.35em;color:var(--cyan);text-shadow:0 0 18px rgba(56,225,255,.6)}
+.bootline{font-family:var(--num);font-size:.72rem;letter-spacing:.2em;color:var(--dim);opacity:0;animation:bfade .3s forwards}
+.bootline b{color:var(--green);font-weight:600}
+.bootbar{width:180px;height:2px;background:var(--panel2);overflow:hidden;border-radius:2px}
+.bootbar i{display:block;height:100%;width:0;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:bload 1s .2s forwards}
+@keyframes bfade{to{opacity:1}} @keyframes bload{to{width:100%}}
+
+/* ===== HUD ===== */
+#hud{position:fixed;top:0;left:0;right:0;height:calc(var(--hud-h) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);z-index:90;
+  background:rgba(7,11,21,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;padding-left:14px;padding-right:10px}
+.hud-title{font-family:var(--num);font-weight:700;font-size:1.02rem;letter-spacing:.14em;color:var(--cyan);white-space:nowrap}
+.hud-title small{display:block;font-size:.5rem;letter-spacing:.32em;color:var(--dim);font-weight:600}
+.hud-sp{flex:1}
+.hud-chip{font-family:var(--num);font-size:.7rem;font-weight:600;letter-spacing:.06em;color:var(--mut);text-align:right;line-height:1.25}
+.hud-chip b{color:var(--txt);font-size:.82rem}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.warn{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:blink 1.6s infinite}
+.dot.crit{background:var(--red);box-shadow:0 0 8px var(--red);animation:blink .9s infinite}
+@keyframes blink{50%{opacity:.25}}
+.icon-btn{background:var(--panel2);border:1px solid var(--line);color:var(--cyan);border-radius:8px;width:34px;height:34px;font-size:.95rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn:active{transform:scale(.92)}
+
+/* ===== TICKER ===== */
+#tickerwrap{position:fixed;top:calc(var(--hud-h) + env(safe-area-inset-top));left:0;right:0;z-index:89;height:26px;overflow:hidden;
+  background:rgba(255,77,109,.06);border-bottom:1px solid rgba(255,77,109,.18)}
+#ticker{display:inline-flex;white-space:nowrap;align-items:center;height:26px;animation:marq 30s linear infinite;will-change:transform}
+#ticker span{font-family:var(--num);font-size:.72rem;font-weight:600;letter-spacing:.08em;color:var(--amber);padding:0 26px;position:relative}
+#ticker span::before{content:'▶';color:var(--red);position:absolute;left:6px;font-size:.6rem}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* ===== MAIN ===== */
+main{padding:calc(var(--hud-h) + env(safe-area-inset-top) + 34px) 12px calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);max-width:640px;margin:0 auto}
+.tab{display:none;animation:tabin .3s ease}
+.tab.on{display:block}
+@keyframes tabin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;position:relative;overflow:hidden}
+.panel::before{content:'';position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,225,255,.35),transparent)}
+.ptitle{font-family:var(--num);font-size:.68rem;font-weight:700;letter-spacing:.28em;color:var(--dim);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.ptitle::before{content:'';width:5px;height:5px;background:var(--cyan);box-shadow:0 0 6px var(--cyan);transform:rotate(45deg)}
+.ptitle .r{margin-left:auto;letter-spacing:.05em;color:var(--dim);font-size:.62rem}
+
+/* ===== GATE (signature) ===== */
+#gate{padding:18px 14px 16px;text-align:center}
+#gate::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+   linear-gradient(var(--cyan),var(--cyan)) top left/16px 1.5px,
+   linear-gradient(var(--cyan),var(--cyan)) top left/1.5px 16px,
+   linear-gradient(var(--cyan),var(--cyan)) top right/16px 1.5px,
+   linear-gradient(var(--cyan),var(--cyan)) top right/1.5px 16px,
+   linear-gradient(var(--cyan),var(--cyan)) bottom left/16px 1.5px,
+   linear-gradient(var(--cyan),var(--cyan)) bottom left/1.5px 16px,
+   linear-gradient(var(--cyan),var(--cyan)) bottom right/16px 1.5px,
+   linear-gradient(var(--cyan),var(--cyan)) bottom right/1.5px 16px;
+  background-repeat:no-repeat;opacity:.65}
+.gate-ring{position:relative;width:196px;height:196px;margin:2px auto 8px}
+.gate-ring svg{transform:rotate(-90deg)}
+.gr-bg{fill:none;stroke:var(--panel2);stroke-width:7}
+.gr-val{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1),stroke .5s}
+.gate-sweep{position:absolute;inset:14px;border-radius:50%;overflow:hidden;pointer-events:none;
+  -webkit-mask:radial-gradient(circle,transparent 54%,#000 55%);mask:radial-gradient(circle,transparent 54%,#000 55%)}
+.gate-sweep::before{content:'';position:absolute;inset:-30%;background:conic-gradient(from 0deg, transparent 0 84%, rgba(56,225,255,.28) 96%, transparent 100%);animation:spin 4.5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gate-core{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+.gate-verdict{font-family:var(--num);font-size:2rem;font-weight:700;letter-spacing:.18em;line-height:1;text-shadow:0 0 20px currentColor}
+.gate-health{font-family:var(--num);font-size:.72rem;font-weight:600;letter-spacing:.15em;color:var(--mut)}
+.gate-health b{font-size:1rem;color:var(--txt)}
+.gate-reason{font-size:.78rem;color:var(--mut);line-height:1.5;max-width:300px;margin:0 auto 12px}
+.gate-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.gs{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+.gs small{display:block;font-family:var(--num);font-size:.56rem;font-weight:700;letter-spacing:.2em;color:var(--dim);margin-bottom:3px}
+.gs b{font-family:var(--num);font-size:.98rem;font-weight:700;letter-spacing:.02em}
+.gs i{display:block;font-style:normal;font-family:var(--num);font-size:.62rem;color:var(--mut)}
+
+/* ===== ISSUES ===== */
+.issue{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin-bottom:7px;font-size:.8rem;line-height:1.5}
+.issue:last-child{margin-bottom:0}
+.issue .tag{flex-shrink:0;font-family:var(--num);font-size:.58rem;font-weight:700;letter-spacing:.12em;padding:2.5px 7px;border-radius:5px;margin-top:1px}
+.issue.crit{border-color:rgba(255,77,109,.4)} .issue.crit .tag{background:rgba(255,77,109,.15);color:var(--red)}
+.issue.warn .tag{background:rgba(255,180,84,.14);color:var(--amber)}
+.issue.info .tag{background:rgba(56,225,255,.12);color:var(--cyan)}
+.allclear{text-align:center;padding:14px;color:var(--green);font-family:var(--num);letter-spacing:.2em;font-size:.8rem;font-weight:600}
+
+/* ===== SEGMENT / DO / DONT ===== */
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:4px}
+.seg button{font-family:var(--num);font-weight:700;letter-spacing:.15em;font-size:.8rem;padding:9px 0;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);cursor:pointer;transition:.2s}
+.seg button.on.atk{background:rgba(47,230,167,.13);border-color:var(--green);color:var(--green);box-shadow:0 0 14px rgba(47,230,167,.25)}
+.seg button.on.dfn{background:rgba(56,225,255,.12);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 14px rgba(56,225,255,.25)}
+.seg button.on.wat{background:rgba(142,163,191,.12);border-color:var(--mut);color:var(--txt)}
+.prog{height:4px;background:var(--panel2);border-radius:3px;margin:8px 0 10px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 8px rgba(47,230,167,.5)}
+.doitem{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(56,189,248,.07);font-size:.84rem;line-height:1.5}
+.doitem:last-child{border-bottom:none}
+.chk{flex-shrink:0;width:21px;height:21px;border-radius:6px;border:1.5px solid var(--dim);background:transparent;cursor:pointer;position:relative;margin-top:1px;transition:.2s}
+.chk.on{border-color:var(--green);background:rgba(47,230,167,.15);box-shadow:0 0 10px rgba(47,230,167,.35)}
+.chk.on::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:.8rem;font-weight:700}
+.doitem .tx{flex:1} .doitem.done .tx{color:var(--dim);text-decoration:line-through}
+.del{flex-shrink:0;background:none;border:none;color:var(--dim);font-size:1rem;cursor:pointer;padding:0 4px}
+.dontitem{display:flex;gap:9px;padding:8px 4px;font-size:.82rem;color:var(--mut);border-bottom:1px solid rgba(255,77,109,.08);align-items:flex-start;line-height:1.5}
+.dontitem:last-child{border-bottom:none}
+.dontitem::before{content:'⛔';font-size:.75rem;margin-top:1px}
+.addrow{display:flex;gap:7px;margin-top:10px}
+.addrow input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:9px 11px;font-size:.84rem;font-family:var(--jp)}
+.addrow input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,225,255,.15)}
+.btn{background:rgba(56,225,255,.12);border:1px solid var(--cyan);color:var(--cyan);border-radius:9px;padding:9px 15px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:var(--jp);white-space:nowrap;transition:.15s}
+.btn:active{transform:scale(.95)}
+.btn.grn{background:rgba(47,230,167,.12);border-color:var(--green);color:var(--green)}
+.btn.red{background:rgba(255,77,109,.1);border-color:rgba(255,77,109,.5);color:var(--red)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--mut)}
+.btn.wide{width:100%;padding:11px;font-size:.86rem}
+
+/* ===== POSITIONS ===== */
+.sumstrip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.pos{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px;position:relative;overflow:hidden}
+.pos.up{border-left:3px solid var(--green)} .pos.dn{border-left:3px solid var(--red)}
+.pos-top{display:flex;align-items:baseline;gap:8px}
+.pos-tk{font-family:var(--num);font-size:1.3rem;font-weight:700;letter-spacing:.05em}
+.pos-nm{font-size:.72rem;color:var(--mut)}
+.badge{font-family:var(--num);font-size:.56rem;font-weight:700;letter-spacing:.14em;padding:2.5px 7px;border-radius:5px}
+.badge.core{background:rgba(56,225,255,.13);color:var(--cyan);border:1px solid rgba(56,225,255,.3)}
+.badge.trade{background:rgba(255,180,84,.12);color:var(--amber);border:1px solid rgba(255,180,84,.3)}
+.pos-price{margin-left:auto;text-align:right}
+.pos-price b{font-family:var(--num);font-size:1.16rem;font-weight:700}
+.pos-price small{display:block;font-family:var(--num);font-size:.72rem;font-weight:600}
+.pos-mid{display:flex;gap:14px;margin:7px 0 9px;font-family:var(--num);font-size:.76rem;color:var(--mut);flex-wrap:wrap}
+.pos-mid b{color:var(--txt);font-weight:600}
+.pos-pnl{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pos-pnl .big{font-family:var(--num);font-size:1.22rem;font-weight:700}
+.pos-pnl .pct{font-family:var(--num);font-size:.86rem;font-weight:700}
+.pos-pnl .jpy{font-family:var(--num);font-size:.76rem;color:var(--mut);margin-left:auto}
+.up .big,.up .pct{color:var(--green)} .dn .big,.dn .pct{color:var(--red)}
+.chips{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.chip{font-size:.68rem;padding:4px 9px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);color:var(--mut);font-family:var(--num);font-weight:600;letter-spacing:.03em}
+.chip.stopset{border-color:rgba(255,77,109,.35);color:#ff8fa5}
+.chip.takeset{border-color:rgba(47,230,167,.3);color:var(--green)}
+.chip.nostop{background:rgba(255,77,109,.13);border-color:var(--red);color:var(--red);animation:blink 1.4s infinite}
+.pos-memo{font-size:.74rem;color:var(--mut);margin-top:8px;line-height:1.5;border-top:1px dashed rgba(56,189,248,.12);padding-top:7px}
+.pos-edit{position:absolute;top:11px;right:11px;opacity:0}
+.pos .editbtn{background:none;border:1px solid var(--line);border-radius:7px;color:var(--dim);font-size:.66rem;padding:4px 9px;cursor:pointer;font-family:var(--num);letter-spacing:.1em}
+.fab{position:fixed;right:16px;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);z-index:80;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,rgba(56,225,255,.25),rgba(47,230,167,.2));border:1px solid var(--cyan);color:var(--cyan);font-size:1.6rem;cursor:pointer;box-shadow:0 0 24px rgba(56,225,255,.35);display:none;align-items:center;justify-content:center}
+.fab.show{display:flex}
+
+/* ===== AI ===== */
+.aihero{border-radius:12px;padding:13px;margin-bottom:12px;border:1px solid;position:relative;overflow:hidden}
+.aihero.dfn{background:rgba(56,225,255,.06);border-color:rgba(56,225,255,.35)}
+.aihero.atk{background:rgba(47,230,167,.07);border-color:rgba(47,230,167,.4)}
+.aihero-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.aihero-v{font-family:var(--num);font-size:1.35rem;font-weight:700;letter-spacing:.22em}
+.aihero.dfn .aihero-v{color:var(--cyan);text-shadow:0 0 14px rgba(56,225,255,.5)}
+.aihero.atk .aihero-v{color:var(--green);text-shadow:0 0 14px rgba(47,230,167,.5)}
+.aihero-at{margin-left:auto;font-family:var(--num);font-size:.64rem;color:var(--dim);letter-spacing:.06em}
+.aihero p{font-size:.8rem;line-height:1.65;color:var(--txt)}
+.srcs{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.src{font-family:var(--num);font-size:.58rem;font-weight:600;letter-spacing:.08em;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:2px 7px}
+.rk{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 13px;margin-bottom:9px}
+.rk-top{display:flex;align-items:center;gap:9px}
+.rk-no{font-family:var(--num);font-size:.68rem;font-weight:700;color:var(--dim);letter-spacing:.1em}
+.rk-tk{font-family:var(--num);font-size:1.12rem;font-weight:700}
+.rk-act{font-family:var(--num);font-size:.58rem;font-weight:700;letter-spacing:.14em;padding:2.5px 8px;border-radius:5px}
+.rk-act.check{background:rgba(56,225,255,.12);color:var(--cyan)}
+.rk-act.probe{background:rgba(47,230,167,.13);color:var(--green)}
+.rk-sc{margin-left:auto;font-family:var(--num);font-weight:700;font-size:1.02rem;color:var(--txt)}
+.rk-sc small{font-size:.6rem;color:var(--dim);letter-spacing:.1em}
+.rk-bar{height:3px;background:var(--panel2);border-radius:2px;margin:8px 0;overflow:hidden}
+.rk-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));transform-origin:left;transform:scaleX(0);animation:bar .8s .15s cubic-bezier(.2,.8,.2,1) forwards;box-shadow:0 0 8px rgba(56,225,255,.6)}
+@keyframes bar{to{transform:scaleX(var(--w))}}
+.rk-r{font-size:.76rem;color:var(--mut);margin-bottom:8px;line-height:1.5}
+.rk-plans{display:grid;gap:4px}
+.rk-plan{display:flex;gap:8px;font-size:.72rem;line-height:1.45}
+.rk-plan b{flex-shrink:0;font-family:var(--num);font-size:.58rem;font-weight:700;letter-spacing:.1em;padding:2px 6px;border-radius:4px;height:fit-content;margin-top:1px}
+.rk-plan.stop b{background:rgba(255,77,109,.12);color:var(--red)}
+.rk-plan.take b{background:rgba(47,230,167,.12);color:var(--green)}
+.rk-plan.entry b{background:rgba(255,180,84,.12);color:var(--amber)}
+.rk-plan span{color:var(--mut)}
+.alert-li{display:flex;gap:8px;font-size:.78rem;color:var(--mut);padding:7px 2px;border-bottom:1px solid rgba(255,180,84,.08);line-height:1.55}
+.alert-li:last-child{border:none}
+.alert-li::before{content:'⚠';color:var(--amber);flex-shrink:0}
+
+/* ===== MARKET ===== */
+#radarbox{display:flex;justify-content:center;padding:4px 0 8px}
+.th-li{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid rgba(56,189,248,.07)}
+.th-li:last-child{border:none}
+.th-nm{font-size:.8rem;width:112px;flex-shrink:0}
+.th-bar{flex:1;height:5px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.th-bar i{display:block;height:100%;border-radius:3px;transform-origin:left;transform:scaleX(0);animation:bar .7s .1s cubic-bezier(.2,.8,.2,1) forwards}
+.th-sc{font-family:var(--num);font-weight:700;font-size:.9rem;width:30px;text-align:right}
+.th-tr{width:18px;text-align:center;font-size:.85rem}
+.th-en{font-family:var(--num);font-size:.54rem;font-weight:700;letter-spacing:.08em;padding:2.5px 6px;border-radius:4px;width:58px;text-align:center;flex-shrink:0}
+.en-pull{background:rgba(255,180,84,.12);color:var(--amber)} .en-watch{background:rgba(56,225,255,.1);color:var(--cyan)} .en-avoid{background:rgba(255,77,109,.12);color:var(--red)}
+.watchchips{display:flex;gap:7px;flex-wrap:wrap}
+.wchip{display:flex;align-items:center;gap:6px;font-family:var(--num);font-weight:700;font-size:.84rem;letter-spacing:.05em;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 8px 7px 12px}
+.wchip button{background:none;border:none;color:var(--dim);cursor:pointer;font-size:.85rem;padding:0 2px}
+.news{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+.news-top{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.imp{font-family:var(--num);font-size:.56rem;font-weight:700;letter-spacing:.1em;padding:2px 7px;border-radius:4px}
+.imp.g{background:rgba(47,230,167,.13);color:var(--green)} .imp.m{background:rgba(255,180,84,.12);color:var(--amber)} .imp.b{background:rgba(255,77,109,.13);color:var(--red)}
+.news-meta{font-family:var(--num);font-size:.62rem;color:var(--dim);letter-spacing:.04em}
+.news h4{font-size:.83rem;margin-bottom:4px;line-height:1.5}
+.news p{font-size:.74rem;color:var(--mut);line-height:1.55}
+.news .act{display:inline-block;margin-top:6px;font-size:.66rem;color:var(--cyan);border:1px solid rgba(56,225,255,.25);border-radius:5px;padding:2.5px 8px}
+
+/* ===== LOG ===== */
+.jr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+.jr-top{display:flex;align-items:center;gap:8px}
+.side{font-family:var(--num);font-size:.6rem;font-weight:700;letter-spacing:.14em;padding:2.5px 8px;border-radius:5px}
+.side.b{background:rgba(47,230,167,.13);color:var(--green)} .side.s{background:rgba(255,77,109,.13);color:var(--red)}
+.jr-tk{font-family:var(--num);font-size:1rem;font-weight:700}
+.jr-dt{margin-left:auto;font-family:var(--num);font-size:.62rem;color:var(--dim)}
+.jr-mid{font-family:var(--num);font-size:.76rem;color:var(--mut);margin-top:5px}
+.jr-mid b{color:var(--txt)}
+.jr-pnl{font-family:var(--num);font-weight:700;font-size:.84rem;margin-left:8px}
+.jr-memo{font-size:.73rem;color:var(--mut);margin-top:6px;line-height:1.55;border-top:1px dashed rgba(56,189,248,.1);padding-top:6px}
+.jr-lesson{font-size:.72rem;color:var(--amber);margin-top:4px;line-height:1.5}
+.jr-lesson::before{content:'💡 '}
+.tagc{font-size:.6rem;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1.5px 6px;margin-left:6px}
+.mon{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.mon button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 6px;color:var(--mut);font-size:.72rem;cursor:pointer;font-family:var(--jp)}
+.mon button b{display:block;font-family:var(--num);font-size:.85rem;font-weight:700;margin-top:2px;letter-spacing:.1em}
+.mon button.g{border-color:var(--green)} .mon button.g b{color:var(--green)}
+.mon button.b{border-color:var(--red)} .mon button.b b{color:var(--red)}
+.mon button.u b{color:var(--dim)}
+.bb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bb h5{font-family:var(--num);font-size:.6rem;letter-spacing:.2em;margin-bottom:6px}
+.bb .bulls h5{color:var(--green)} .bb .bears h5{color:var(--red)}
+.bb li{font-size:.72rem;color:var(--mut);list-style:none;padding:4px 0;border-bottom:1px solid rgba(56,189,248,.06);line-height:1.45;display:flex;gap:4px}
+.bb li .del{margin-left:auto}
+.setrow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(56,189,248,.07);font-size:.82rem}
+.setrow:last-child{border:none}
+.setrow label{color:var(--mut);flex:1}
+.setrow input{width:130px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:8px 10px;font-size:.84rem;font-family:var(--num);text-align:right}
+.setrow input:focus{outline:none;border-color:var(--cyan)}
+.setrow input.wide{width:170px;text-align:left;font-family:var(--jp);font-size:.76rem}
+.toggle{width:46px;height:26px;border-radius:13px;background:var(--panel2);border:1px solid var(--line);position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:2.5px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--dim);transition:.2s}
+.toggle.on{background:rgba(47,230,167,.2);border-color:var(--green)}
+.toggle.on::after{left:22px;background:var(--green);box-shadow:0 0 8px var(--green)}
+textarea#pastebox,textarea#aibox{width:100%;height:88px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px;font-size:.72rem;font-family:var(--num);resize:vertical;margin-bottom:8px}
+.iorow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foot{text-align:center;font-family:var(--num);font-size:.6rem;letter-spacing:.3em;color:var(--dim);padding:18px 0 6px}
+
+.aisteps{font-size:.74rem;color:var(--mut);line-height:1.7;margin-bottom:10px}
+.aisteps b{color:var(--cyan)}
+.advice{margin-top:9px;border:1px dashed rgba(56,225,255,.35);border-radius:10px;padding:8px 9px;background:rgba(56,225,255,.045);display:grid;gap:4px}
+.adv-h{display:flex;align-items:center;gap:7px;font-family:var(--num);font-size:.6rem;font-weight:700;letter-spacing:.18em;color:var(--cyan)}
+.adv-h small{color:var(--dim);letter-spacing:.05em;font-weight:600}
+.advbtn{margin-left:auto;background:rgba(47,230,167,.12);border:1px solid var(--green);color:var(--green);border-radius:7px;font-size:.68rem;padding:4px 13px;cursor:pointer;font-family:var(--jp);font-weight:600}
+.advbtn:active{transform:scale(.94)}
+.adv-c{font-size:.72rem;color:var(--mut);line-height:1.5;margin-top:2px}
+.wchip em{font-style:normal;font-family:var(--num);font-size:.66rem;font-weight:600;letter-spacing:.02em}
+
+.voicebtn{display:block;margin:0 auto 12px;background:rgba(56,225,255,.08);border:1px solid var(--line);color:var(--mut);border-radius:9px;padding:7px 16px;font-size:.72rem;cursor:pointer;font-family:var(--jp);letter-spacing:.05em}
+.voicebtn:active{transform:scale(.95);color:var(--cyan)}
+.eqseg{display:flex;gap:6px;margin-bottom:8px}
+.eqseg button{font-family:var(--num);font-weight:700;font-size:.66rem;letter-spacing:.15em;padding:5px 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--dim);cursor:pointer}
+.eqseg button.on{border-color:var(--cyan);color:var(--cyan);background:rgba(56,225,255,.1)}
+.eqmeta{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--num);font-size:.64rem;color:var(--dim);margin-top:6px}
+.eqmeta b{font-size:.9rem}
+.evrow{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid rgba(56,189,248,.07);font-size:.8rem}
+.evrow:last-child{border:none}
+.evrow b{font-family:var(--num);font-size:.92rem}
+.evdl{font-family:var(--num);font-size:.6rem;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);color:var(--mut);min-width:44px;text-align:center;flex-shrink:0}
+.evdl.warm{border-color:var(--amber);color:var(--amber)}
+.evdl.hot{border-color:var(--red);color:var(--red);animation:blink 1.2s infinite}
+.evlb{color:var(--mut);font-size:.72rem}
+.evdt{margin-left:auto;font-family:var(--num);font-size:.66rem;color:var(--dim)}
+.sparkbox{margin-left:auto;display:flex;align-items:center}
+.rk-btns{display:flex;gap:7px;margin-top:9px}
+.mini{background:var(--panel2);border:1px solid var(--line);color:var(--mut);border-radius:7px;padding:5px 13px;font-size:.68rem;cursor:pointer;font-family:var(--jp)}
+.mini.grn{border-color:rgba(47,230,167,.45);color:var(--green);background:rgba(47,230,167,.08)}
+.mini:active{transform:scale(.94)}
+.anx-tags{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.anx-tag{display:flex;justify-content:space-between;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.7rem;color:var(--mut)}
+.anx-tag b{font-family:var(--num)}
+.anx-ls{font-size:.72rem;color:var(--amber);line-height:1.5;padding:3px 0}
+.anx-ls small{color:var(--dim)}
+
+.shisa-wrap{position:fixed;left:12px;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);z-index:82;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.shisa-wrap.off{display:none}
+.shisa-av{width:54px;height:54px;padding:2px;background:radial-gradient(circle at 50% 42%, rgba(56,225,255,.14), rgba(12,19,34,.9) 70%);border:1px solid rgba(56,225,255,.5);border-radius:50%;cursor:pointer;transition:.2s;box-shadow:0 0 16px rgba(56,225,255,.28)}
+.shisa-av svg{width:100%;height:100%;display:block}
+.shisa-av:active{transform:scale(.9)}
+.m-alert .shisa-av{border-color:var(--red);box-shadow:0 0 20px rgba(255,77,109,.55);animation:shisashake .45s infinite}
+.m-happy .shisa-av{border-color:var(--green);box-shadow:0 0 18px rgba(47,230,167,.4)}
+.m-sleep .shisa-av{opacity:.65;filter:saturate(.6)}
+@keyframes shisashake{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.shisa-bub{max-width:min(76vw,300px);background:var(--panel);border:1px solid rgba(56,225,255,.5);border-radius:13px 13px 13px 4px;padding:10px 12px;font-size:.78rem;line-height:1.6;color:var(--txt);box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 14px rgba(56,225,255,.15);opacity:0;transform:translateY(8px) scale(.95);transform-origin:bottom left;transition:.25s cubic-bezier(.2,.8,.2,1);pointer-events:none;position:relative}
+.shisa-bub.on{opacity:1;transform:none;pointer-events:auto}
+.shisa-bub::after{content:'';position:absolute;left:14px;bottom:-7px;width:12px;height:12px;background:var(--panel);border-left:1px solid rgba(56,225,255,.5);border-bottom:1px solid rgba(56,225,255,.5);transform:rotate(-45deg)}
+.shisa-acts{display:flex;gap:6px;margin-top:8px}
+.m-alert .shisa-bub{border-color:var(--red)}
+.m-alert .shisa-bub::after{border-color:var(--red)}
+.omikuji{text-align:center;padding:6px 0 2px}
+.omi-rank{font-family:var(--num);font-size:3rem;font-weight:700;letter-spacing:.15em;text-shadow:0 0 26px currentColor;animation:omipop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes omipop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.omi-msg{font-size:.86rem;color:var(--txt);line-height:1.7;margin:8px auto 12px;max-width:300px}
+.omi-row{display:flex;gap:10px;align-items:center;justify-content:center;font-size:.78rem;margin-bottom:6px}
+.omi-row b{font-family:var(--num);font-size:.6rem;letter-spacing:.2em;color:var(--amber);border:1px solid rgba(255,180,84,.4);border-radius:5px;padding:2.5px 8px}
+.omi-row span{color:var(--mut)}
+.omi-note{font-size:.64rem;color:var(--dim);margin-top:10px}
+
+.shrow{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(56,189,248,.07);font-size:.78rem}
+.shrow:last-child{border:none}
+.shrow b{font-family:var(--num)}
+.sh-d{font-family:var(--num);font-size:.62rem;color:var(--dim);min-width:34px}
+.sh-a{font-family:var(--num);font-size:.56rem;font-weight:700;letter-spacing:.1em;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--cyan)}
+.sh-px{font-family:var(--num);font-size:.7rem;color:var(--mut)}
+.sh-dp{margin-left:auto;font-size:.86rem}
+.rev-sum{font-size:.8rem;line-height:1.7;color:var(--txt)}
+.rev-next h5{font-family:var(--num);font-size:.6rem;letter-spacing:.2em;color:var(--amber);margin:9px 0 4px}
+.rev-act{font-size:.76rem;color:var(--mut);padding:3px 0;line-height:1.5}
+.simout{margin-top:7px;font-size:.8rem;color:var(--mut);font-family:var(--num)}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+button:disabled{opacity:.45;pointer-events:none}
+.wtk{cursor:pointer}
+
+.monspr{image-rendering:pixelated;display:block}
+.mon-mini{background:none;border:none;padding:0;margin:0 2px 0 0;cursor:pointer;line-height:0;flex-shrink:0;align-self:center}
+.ranchrow{display:flex;gap:10px;overflow-x:auto;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+.ranchmon{flex-shrink:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 10px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:74px}
+.ranchmon:active{transform:scale(.94)}
+.ranchmon .monspr,.monhero .monspr{animation:monhop 1.15s steps(1,end) infinite}
+.rm-tk{font-family:var(--num);font-weight:700;font-size:.72rem;letter-spacing:.04em;color:var(--txt)}
+.rm-lv{font-family:var(--num);font-size:.6rem;color:var(--cyan)}
+@keyframes monhop{0%,48%{transform:translateY(0)}50%,98%{transform:translateY(-3px)}100%{transform:translateY(0)}}
+.weak .monspr{animation:none!important;filter:grayscale(.75) brightness(.78)}
+.awake .monspr{filter:drop-shadow(0 0 7px rgba(255,214,102,.95));animation-duration:.55s!important}
+.hurt .monspr{filter:saturate(.5) drop-shadow(0 0 6px rgba(255,77,109,.85))}
+.monhero{display:flex;justify-content:center;padding:6px 0 2px}
+.monname{text-align:center;font-family:var(--num);font-weight:700;font-size:1.05rem;letter-spacing:.12em;margin-top:4px}
+.monmeta{text-align:center;font-size:.7rem;color:var(--mut);margin-top:3px}
+.monexp{text-align:center;font-family:var(--num);font-size:.68rem;color:var(--dim)}
+.evopath{display:flex;justify-content:center;align-items:center;gap:2px;margin:10px 0 6px;flex-wrap:wrap}
+.evopip{border:1px solid var(--line);border-radius:9px;padding:4px;background:var(--panel2);line-height:0}
+.evopip.fut .monspr{filter:brightness(0) invert(.28)}
+.evopip.cur{border-color:var(--cyan);box-shadow:0 0 10px rgba(56,225,255,.4)}
+.evosep{color:var(--dim);font-style:normal;font-size:.8rem;padding:0 1px}
+.monhow{font-size:.65rem;color:var(--dim);line-height:1.65;text-align:center;margin-top:5px}
+.evobox{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 0 4px}
+.evocell{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:.68rem;color:var(--mut);text-align:center}
+.evocell.new{animation:evonew .7s cubic-bezier(.2,1.5,.4,1)}
+.evocell.new .monspr{filter:drop-shadow(0 0 10px rgba(56,225,255,.8))}
+@keyframes evonew{0%{transform:scale(.2);filter:brightness(6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.evoarw{font-family:var(--num);color:var(--cyan);font-size:1.3rem;text-shadow:0 0 12px var(--cyan);animation:blink 1s infinite}
+
+.vsrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;padding:4px 0}
+.vscell{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.66rem;color:var(--mut);text-align:center}
+.vscell b{font-family:var(--num);font-size:.88rem}
+.vscell small{color:var(--dim);font-size:.56rem}
+.vscell .monspr{animation:monhop 1s steps(1,end) infinite}
+.vsmid{display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--num);font-weight:700;color:var(--dim);letter-spacing:.18em;font-size:.68rem;padding-top:14px}
+.vsmid b{font-size:.92rem;letter-spacing:.02em}
+.vsmid span{font-size:.54rem;letter-spacing:.12em}
+.hp{width:100%;height:6px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.hp i{display:block;height:100%;transition:width .8s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 8px currentColor}
+.arenamsg{text-align:center;font-size:.74rem;color:var(--mut);padding-top:7px}
+.missrow{display:grid;gap:7px}
+.miss{display:flex;align-items:center;font-size:.78rem;color:var(--dim);background:var(--panel2);border:1px dashed var(--line);border-radius:9px;padding:8px 11px}
+.miss.on{color:var(--green);border-style:solid;border-color:rgba(47,230,167,.45);background:rgba(47,230,167,.07)}
+.miss.on::after{content:'✓';margin-left:auto;font-weight:700}
+.gs5 .gs b{font-size:.8rem}.gs5 .gs small{font-size:.48rem;letter-spacing:.1em}.gs5 .gs i{font-size:.54rem}
+.riskvd{font-size:.72rem;color:var(--mut);padding-top:8px;line-height:1.5}
+
+.dot.off{background:var(--dim);box-shadow:none}
+.opout{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.8rem;color:var(--mut);display:grid;gap:6px;margin-top:2px}
+.oprow{display:flex;justify-content:space-between;align-items:baseline}
+.oprow b{font-family:var(--num);font-size:.9rem}
+.cwrap{max-height:46vh;min-height:180px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:9px;margin-bottom:9px}
+.cmsg{display:flex;gap:7px;align-items:flex-end;max-width:94%}
+.cmsg.u{align-self:flex-end;flex-direction:row-reverse}
+.cmsg.a{align-self:flex-start}
+.cavatar{flex-shrink:0;width:30px;height:30px;border-radius:50%;overflow:hidden;border:1px solid rgba(56,225,255,.5);background:radial-gradient(circle at 50% 42%,rgba(56,225,255,.14),rgba(12,19,34,.9))}
+.cavatar svg{width:100%;height:100%;display:block}
+.cbody{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:.8rem;line-height:1.65;color:var(--txt)}
+.cmsg.u .cbody{background:rgba(56,225,255,.1);border-color:rgba(56,225,255,.35)}
+.cmsg.a .cbody{border-color:rgba(56,225,255,.4)}
+.cspeak{background:none;border:none;color:var(--dim);cursor:pointer;font-size:.8rem;flex-shrink:0;padding:2px}
+.cdots{animation:blink 1s infinite}
+.crow{display:flex;gap:7px}
+.crow input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:.84rem;font-family:var(--jp)}
+.crow input:focus{outline:none;border-color:var(--cyan)}
+.chint{font-size:.62rem;color:var(--dim);margin-top:7px;text-align:center}
+.chint a{color:var(--dim)}
+
+.dexrow{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.dexln{font-size:.66rem;color:var(--mut);width:58px;flex-shrink:0;line-height:1.3}
+.dexcells{display:flex;gap:6px;flex-wrap:wrap}
+.dexc{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:5px;cursor:pointer;line-height:0}
+.dexc.lock{cursor:default}
+.dexc.lock .monspr{filter:brightness(0) invert(.22)}
+.dexq{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-family:var(--num);font-weight:700;font-size:.95rem}
+.trgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tr{display:flex;gap:9px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 10px;opacity:.55}
+.tr.on{opacity:1;border-color:rgba(255,180,84,.45);box-shadow:0 0 12px rgba(255,180,84,.12)}
+.tri{font-size:1.25rem;flex-shrink:0;filter:grayscale(1)}
+.tr.on .tri{filter:none}
+.trtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.trn{font-size:.74rem;font-weight:600;color:var(--txt)}
+.tr:not(.on) .trn{color:var(--dim)}
+.trd{font-size:.6rem;color:var(--dim);line-height:1.45}
+
+/* ===== NAV ===== */
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:95;height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
+  background:rgba(7,11,21,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr)}
+#nav button{background:none;border:none;color:var(--dim);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:var(--jp);font-size:.62rem;letter-spacing:.05em;position:relative;transition:.2s}
+#nav button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nav button.on{color:var(--cyan);text-shadow:0 0 10px rgba(56,225,255,.6)}
+#nav button.on::before{content:'';position:absolute;top:0;left:22%;right:22%;height:2px;background:var(--cyan);box-shadow:0 0 10px var(--cyan);border-radius:0 0 3px 3px}
+#nav button .nbadge{position:absolute;top:6px;right:calc(50% - 19px);min-width:15px;height:15px;border-radius:8px;background:var(--red);color:#fff;font-size:.56rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;font-family:var(--num)}
+
+/* ===== MODAL / TOAST ===== */
+#modalbg{position:fixed;inset:0;background:rgba(4,7,14,.75);backdrop-filter:blur(4px);z-index:120;display:none;align-items:flex-end;justify-content:center}
+#modalbg.on{display:flex}
+#modal{width:100%;max-width:520px;max-height:86vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:slideup .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideup{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+#modal h3{font-family:var(--num);font-size:.78rem;letter-spacing:.25em;color:var(--cyan);margin-bottom:14px}
+.frow{margin-bottom:10px}
+.frow label{display:block;font-size:.68rem;color:var(--mut);margin-bottom:4px;letter-spacing:.05em}
+.frow input,.frow select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:10px 11px;font-size:.86rem;font-family:var(--jp)}
+.frow input:focus,.frow select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,225,255,.12)}
+.frow2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mbtns{display:flex;gap:9px;margin-top:14px}
+.mbtns .btn{flex:1;padding:12px}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--cyan);color:var(--txt);border-radius:11px;padding:10px 18px;font-size:.8rem;z-index:150;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 0 24px rgba(56,225,255,.25);white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.mut{color:var(--mut)} .grnc{color:var(--green)} .redc{color:var(--red)} .ambc{color:var(--amber)} .cync{color:var(--cyan)}
+.empty{text-align:center;color:var(--dim);font-size:.76rem;padding:16px 0}
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <div class="bootlogo">US COMMAND</div>
+  <div class="bootbar"><i></i></div>
+  <div class="bootline" style="animation-delay:.1s">LINK <b>BOT</b> ... OK</div>
+  <div class="bootline" style="animation-delay:.4s">LOAD <b>STATE v2</b> ... OK</div>
+  <div class="bootline" style="animation-delay:.7s">INTEGRITY <b>SCAN</b> ... RUN</div>
+  <div class="bootline" style="animation-delay:.82s">GUARDIAN <b>ARMED</b> ... OK</div>
+  <div class="bootline" style="animation-delay:.92s">AI CORE <b>LINK</b> ... READY</div>
+  <div class="bootline" style="animation-delay:.98s">MON RANCH <b>孵化</b> ... OK</div>
+  <div class="bootline" style="animation-delay:1.04s">QUANT <b>ENGINE</b> ... CALC</div>
+  <div class="bootline" style="animation-delay:1.09s">COUNCIL <b>回線</b> ... 開通</div>
+  <div class="bootline" style="animation-delay:1s">BUDDY <b>UNIT</b> ... 起動</div>
+  <div class="bootline" style="animation-delay:1.15s;color:var(--cyan)">SYSTEM ONLINE</div>
+</div>
+
+<header id="hud">
+  <div class="hud-title">米国株司令室<small>ULTRA&nbsp;COMMAND</small></div>
+  <div class="hud-sp"></div>
+  <div class="hud-chip" id="hud-sess"></div>
+  <div class="hud-chip" id="hud-fx"></div>
+  <div class="hud-chip" id="hud-fresh"></div>
+  <button class="icon-btn" id="syncbtn" title="BOT同期">⟳</button>
+</header>
+<div id="tickerwrap"><div id="ticker"></div></div>
+
+<main>
+  <section class="tab on" id="tab-ops"></section>
+  <section class="tab" id="tab-pos"></section>
+  <section class="tab" id="tab-ai"></section>
+  <section class="tab" id="tab-mkt"></section>
+  <section class="tab" id="tab-log"></section>
+</main>
+
+<button class="fab" id="fab">＋</button>
+
+<div id="shisawrap" class="shisa-wrap m-normal">
+  <div class="shisa-bub" id="shisabub" onclick="this.classList.remove('on')"></div>
+  <button class="shisa-av" id="shisaav" onclick="shisaTap()" aria-label="相棒ロボBUDDY"></button>
+</div>
+
+<nav id="nav">
+  <button data-tab="ops" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>作戦<span class="nbadge" id="nb-ops" style="display:none"></span></button>
+  <button data-tab="pos"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 4-6"/></svg>保有</button>
+  <button data-tab="ai"><svg viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="3"/><path d="M9 11h.01M15 11h.01M9 15h6M12 6V3"/></svg>AI</button>
+  <button data-tab="mkt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18M12 3c-3 3.5-3 14 0 18"/></svg>市場</button>
+  <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg>記録</button>
+</nav>
+
+<div id="modalbg"><div id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ============ SEED (v2互換・実データ) ============ */
+const SEED = {"v":2,"settings":{"usdJpy":155,"fxSource":"manual","fxAt":"","colorMode":"us","frameJpy":300000,"aiMode":"server","apiBase":"","apiToken":"","monsterOn":true,"soundOn":true,"autoSyncMin":5,"alarmPct":8,"eqMode":"usd","shisaOn":true,"ghToken":"","cloudPass":"","gistId":"","notifOn":false},"flags":{},
+"plan":{"date":"","conclusion":null,"reason":"","dos":[
+ {"id":"ob01","text":"保有タブの＋から最初のポジションを登録する","done":false},
+ {"id":"ob02","text":"右上⟳で価格を同期する（相棒モンのタマゴが動き出す）","done":false},
+ {"id":"ob03","text":"損切り発動価格を設定してGUARDIANを起動する","done":false},
+ {"id":"ob04","text":"監視銘柄を追加する（市場タブ）","done":false},
+ {"id":"ob05","text":"AIタブで分析を実行する（⚡ワンタップ or 手動貼付）","done":false}],
+"donts":[{"id":"mqc1x06m0nh","text":"損切りライン未設定での新規エントリー"},{"id":"mqc1x06m1479","text":"材料未確認の急騰飛びつき"},{"id":"mqc1x06m2160","text":"決算直前の新規エントリー"},{"id":"mqc1x06m33ki","text":"コア銘柄を短期ノイズで売買しない"}]},
+"positions":[],
+"cash":{"jpy":0,"usd":null},
+"jmia":{"earnings":"","monitors":{"gmv":"unknown","orders":"unknown","deficit":"unknown","cashbal":"unknown"},"bulls":[],"bears":[],"judge":"noise","log":[]},
+"themes":[
+ {"id":"t1","name":"AI","score":86,"trend":"up","entry":"pullback_only","note":"","at":"","src":"ai"},
+ {"id":"t2","name":"AIサーバー","score":94,"trend":"up","entry":"pullback_only","note":"","at":"","src":"ai"},
+ {"id":"t3","name":"半導体","score":94,"trend":"up","entry":"pullback_only","note":"","at":"","src":"ai"},
+ {"id":"t4","name":"メモリ","score":93,"trend":"up","entry":"pullback_only","note":"","at":"","src":"ai"},
+ {"id":"t5","name":"電力/インフラ","score":79,"trend":"up","entry":"watch","note":"","at":"","src":"ai"},
+ {"id":"t6","name":"量子コンピュータ","score":84,"trend":"up","entry":"pullback_only","note":"","at":"","src":"ai"},
+ {"id":"t7","name":"宇宙/防衛","score":61,"trend":"down","entry":"avoid","note":"","at":"","src":"ai"},
+ {"id":"t8","name":"ドローン","score":58,"trend":"flat","entry":"watch","note":"","at":"","src":"ai"},
+ {"id":"t9","name":"バイオ/遺伝子編集","score":70,"trend":"up","entry":"watch","note":"","at":"","src":"ai"},
+ {"id":"t10","name":"新興国EC","score":56,"trend":"flat","entry":"watch","note":"","at":"","src":"ai"}],
+"watch":[],"candidates":[],
+"journal":[],
+"reviews":[],
+"news":[],
+"ai":{"market":null}};
+
+/* ============ STORAGE (安全ラッパー) ============ */
+const store=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),persist:true}}catch(e){const m={};return{get:k=>m[k]??null,set:(k,v)=>m[k]=v,persist:false}}})();
+const KEY='uscmd_ultra_v3';
+let S; try{S=JSON.parse(store.get(KEY))||structuredClone(SEED)}catch(e){S=structuredClone(SEED)}
+S.settings=Object.assign({},SEED.settings,S.settings||{});
+if(!S.plan.date)S.plan.date=new Date().toISOString().slice(0,10);
+function save(){store.set(KEY,JSON.stringify(S))}
+
+/* ============ UTILS ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmtUsd=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtJpy=n=>(n<0?'-':'')+'¥'+Math.round(Math.abs(n)).toLocaleString('ja-JP');
+const hAgo=iso=>iso?(Date.now()-new Date(iso).getTime())/36e5:Infinity;
+const agoTxt=h=>!isFinite(h)?'不明':h<1?'直近':h<24?Math.floor(h)+'時間前':Math.floor(h/24)+'日前';
+const pct=n=>(n>=0?'+':'')+n.toFixed(2)+'%';
+function spark(tk){const cs=(S.spark||{})[tk];if(!cs||cs.length<2)return '';const W=84,H=24,mn=Math.min(...cs),mx=Math.max(...cs),rg=(mx-mn)||1;const pts=cs.map((v,i)=>(i*W/(cs.length-1)).toFixed(1)+','+(H-2-(v-mn)*(H-4)/rg).toFixed(1)).join(' ');const up=cs[cs.length-1]>=cs[0];const col=up?'#2fe6a7':'#ff4d6d';return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.4" style="filter:drop-shadow(0 0 3px ${col})"/></svg>`}
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ============ SOUND ============ */
+let AC;
+function beep(f=880,d=.05,g=.05){if(!S.settings.soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v);v.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+/* ============ 計算エンジン ============ */
+function calc(){
+  const fx=S.settings.usdJpy||150;
+  const ps=S.positions||[];
+  let cost=0,val=0,frameUsed=0;
+  ps.forEach(p=>{const c=p.shares*p.avgCost,v=p.shares*(p.price||p.avgCost);cost+=c;val+=v;if(p.role!=='core')frameUsed+=c*fx});
+  const pnl=val-cost;
+  const priceH=ps.length?Math.max(...ps.map(p=>hAgo(p.priceAt))):Infinity;
+  const fxH=hAgo(S.settings.fxAt);
+  const issues=[];
+  if(ps.length&&priceH>72)issues.push({sev:'crit',msg:`株価データが${agoTxt(priceH)}のまま停止中。BOT同期かJSON取込で更新を`});
+  else if(ps.length&&priceH>24)issues.push({sev:'warn',msg:`株価データが${agoTxt(priceH)}。鮮度低下`});
+  if(fxH>72)issues.push({sev:'warn',msg:`為替レートが${agoTxt(fxH)}のまま（${fx}円）`});
+  ps.forEach(p=>{
+    if(!p.stop&&!p.stopPx&&p.role!=='core')issues.push({sev:'crit',msg:`${p.ticker}: 損切りライン未設定（トレード枠）`});
+    if(!p.stop&&!p.stopPx&&p.role==='core')issues.push({sev:'info',msg:`${p.ticker}: コア銘柄・stop任意（未設定）`});
+    if(p.stopPx&&p.price&&p.price<=p.stopPx)issues.push({sev:'crit',msg:`⛔ STOP HIT: ${p.ticker} $${p.price} ≤ 設定$${p.stopPx} — 撤退執行を確認`});
+    else if(p.takePx&&p.price&&p.price>=p.takePx)issues.push({sev:'warn',msg:`🎯 利確帯到達: ${p.ticker} $${p.price} ≥ 設定$${p.takePx}`});
+    const _r=(typeof rsi14==='function')?rsi14((S.spark||{})[p.ticker]):null;
+    if(_r!=null&&_r>=75)issues.push({sev:'info',msg:`${p.ticker}: RSI${_r} 過熱圏（追撃注意）`});
+    else if(_r!=null&&_r<=25)issues.push({sev:'info',msg:`${p.ticker}: RSI${_r} 売られすぎ圏`});
+  });
+  const net={};(S.journal||[]).forEach(j=>{net[j.ticker]=(net[j.ticker]||0)+(j.side==='BUY'?j.shares:-j.shares)});
+  Object.entries(net).forEach(([t,n])=>{if(n>0&&!ps.find(p=>p.ticker===t))issues.push({sev:'warn',msg:`${t}: 日誌上${n}株買い越しだがポジション未登録（不整合）`})});
+  const dup={};(S.plan.dos||[]).forEach(d=>{const tk=(d.text.match(/^[A-Z]{1,5}/)||[''])[0];if(!tk)return;const nums=(d.text.match(/\d+(?:\.\d+)?/g)||[]).join(',');const k=tk+'|'+nums;(dup[k]=dup[k]||[]).push(d)});
+  Object.values(dup).forEach(a=>{if(a.length>1)issues.push({sev:'warn',msg:`DOリスト重複の疑い: 「${a[0].text.slice(0,20)}…」×${a.length}件`})});
+  if(S.cash&&S.cash.usd==null)issues.push({sev:'info',msg:'USD現金残高が未入力'});
+  const today=new Date();const tstr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  if(S.plan.date&&S.plan.date!==tstr)issues.push({sev:'warn',msg:`作戦日付が${S.plan.date}（本日ではない）`});
+  const day0=new Date();day0.setHours(0,0,0,0);
+  (S.events||[]).forEach(ev=>{const d=new Date(ev.date+'T00:00:00');const dl=Math.round((d-day0)/864e5);
+    if(dl>=0&&dl<=3&&((S.positions||[]).find(p=>p.ticker===ev.ticker)||(S.watch||[]).includes(ev.ticker)))issues.push({sev:'warn',msg:`📅 ${ev.ticker} ${ev.label||'イベント'}まで${dl===0?'本日':dl+'日'} — 直前エントリー禁止ルール確認`});
+  });
+  const crits=issues.filter(i=>i.sev==='crit').length, warns=issues.filter(i=>i.sev==='warn').length;
+  const health=Math.max(0,Math.min(100,100-crits*25-warns*10));
+  const concl=S.ai?.market?.concl;
+  let verdict,vcolor,vreason;
+  if(crits>0){verdict='停止';vcolor='var(--red)';vreason=issues.find(i=>i.sev==='crit').msg}
+  else if(concl==='defend'){verdict='守り';vcolor='var(--cyan)';vreason=S.ai.market.reason||'AI結論: 守り'}
+  else if(concl==='attack'){verdict='攻め';vcolor='var(--green)';vreason=S.ai.market.reason||'AI結論: 攻め'}
+  else{verdict='様子見';vcolor='var(--mut)';vreason='AI結論なし。JSON取込かBOT同期で更新'}
+  if(S.plan.conclusion){const m={attack:['攻め','var(--green)'],defend:['守り','var(--cyan)'],wait:['様子見','var(--mut)']};if(crits===0&&m[S.plan.conclusion]){verdict=m[S.plan.conclusion][0];vcolor=m[S.plan.conclusion][1];vreason='本日の結論（手動設定）'+(S.ai?.market?.reason?'｜AI: '+S.ai.market.reason:'')}}
+  return{fx,cost,val,pnl,frameUsed,priceH,fxH,issues,crits,warns,health,verdict,vcolor,vreason};
+}
+
+/* ============ HUD & TICKER ============ */
+function renderHUD(){
+  const C=calc();
+  $('#hud-fx').innerHTML=`FX<br><b>¥${C.fx.toFixed(2)}</b>`;
+  const ss=usSession();
+  $('#hud-sess').innerHTML=`<span class="dot ${ss.k==='open'?'ok':ss.k==='closed'?'off':'warn'}"></span>${ss.label}<br><b>${ss.sub}</b>`;
+  const hasPos=(S.positions||[]).length>0;
+  const cls=!hasPos?'off':C.priceH>72?'crit':C.priceH>24?'warn':'ok';
+  $('#hud-fresh').innerHTML=`<span class="dot ${cls}"></span>DATA<br><b>${hasPos?agoTxt(C.priceH):'—'}</b>`;
+  const msgs=[...(S.liveAlerts||[]),...C.issues.filter(i=>i.sev!=='info').map(i=>i.msg),...(S.ai?.market?.alerts||[])];
+  const half=msgs.length?msgs.map(m=>`<span>${esc(m)}</span>`).join(''):'<span>アラートなし — 全システム正常</span>';
+  $('#ticker').innerHTML=half+half;
+  const nb=$('#nb-ops');
+  if(C.crits+C.warns>0){nb.style.display='flex';nb.textContent=C.crits+C.warns}else nb.style.display='none';
+  shisaMoodAuto(C);
+}
+
+/* ============ TAB: 作戦 ============ */
+function renderOps(){
+  const C=calc();
+  const R=54, circ=2*Math.PI*R;
+  const dos=S.plan.dos||[], done=dos.filter(d=>d.done).length;
+  const issuesHtml=C.issues.length?C.issues.map(i=>{
+    const lb={crit:'危険',warn:'注意',info:'情報'}[i.sev];
+    return `<div class="issue ${i.sev}"><span class="tag">${lb}</span><span>${esc(i.msg)}</span></div>`}).join('')
+    :'<div class="allclear">◈ ALL CLEAR ◈</div>';
+  const c=S.plan.conclusion;
+  $('#tab-ops').innerHTML=`
+  <div class="panel" id="gate">
+    <div class="gate-ring">
+      <div class="gate-sweep"></div>
+      <svg width="196" height="196">
+        <circle class="gr-bg" cx="98" cy="98" r="${R}"></circle>
+        <circle class="gr-val" id="grval" cx="98" cy="98" r="${R}" stroke="${C.vcolor}"
+          stroke-dasharray="${circ}" stroke-dashoffset="${circ}"></circle>
+      </svg>
+      <div class="gate-core">
+        <div class="gate-verdict" style="color:${C.vcolor}">${C.verdict}</div>
+        <div class="gate-health">健全度 <b id="healthnum">0</b>%</div>
+      </div>
+    </div>
+    <div class="gate-reason">${esc(C.vreason)}</div>
+    <button class="voicebtn" onclick="voiceBrief()">🔊 音声ブリーフ</button>
+    <div class="gate-stats">
+      <div class="gs"><small>評価損益</small><b class="${C.pnl>=0?'grnc':'redc'}" id="pnlnum">$0</b><i>${fmtJpy(C.pnl*C.fx)}</i></div>
+      <div class="gs"><small>評価額</small><b>${fmtUsd(C.val)}</b><i>${fmtJpy(C.val*C.fx)}</i></div>
+      <div class="gs"><small>枠使用</small><b class="${C.frameUsed>S.settings.frameJpy?'redc':''}">${Math.round(C.frameUsed/(S.settings.frameJpy||1)*100)}%</b><i>${fmtJpy(C.frameUsed)} / ${fmtJpy(S.settings.frameJpy)}</i></div>
+    </div>
+  </div>
+  <div class="panel"><div class="ptitle">INTEGRITY SCAN<span class="r">危険${C.crits}・注意${C.warns}</span></div>${issuesHtml}</div>
+  ${eqPanel()}
+  ${evPanel()}
+  ${missionPanel()}
+  <div class="panel"><div class="ptitle">ORDER PLANNER<span class="r">リスク逆算</span></div>
+    <div class="aisteps">「枠の◯%までしか失わない」から株数を逆算。下書きポジはGUARDIAN監視つきで作成。</div>
+    <button class="btn wide" onclick="orderPlanner()">⊕ エントリープランを作る</button>
+  </div>
+  <div class="panel"><div class="ptitle">本日の結論<span class="r">${esc(S.plan.date||'')}</span></div>
+    <div class="seg">
+      <button class="atk ${c==='attack'?'on':''}" onclick="setConcl('attack')">攻め</button>
+      <button class="dfn ${c==='defend'?'on':''}" onclick="setConcl('defend')">守り</button>
+      <button class="wat ${c==='wait'?'on':''}" onclick="setConcl('wait')">様子見</button>
+    </div>
+  </div>
+  <div class="panel"><div class="ptitle">DO — 今日やること<span class="r">${done}/${dos.length}</span></div>
+    <div class="prog"><i style="width:${dos.length?done/dos.length*100:0}%"></i></div>
+    ${dos.map(d=>`<div class="doitem ${d.done?'done':''}">
+      <button class="chk ${d.done?'on':''}" onclick="toggleDo('${d.id}')"></button>
+      <span class="tx">${esc(d.text)}</span>
+      <button class="del" onclick="delDo('${d.id}')">✕</button></div>`).join('')||'<div class="empty">タスクなし。下から追加</div>'}
+    <div class="addrow"><input id="doin" placeholder="例) CRWV: 打診買い（105.5→110利確）"><button class="btn grn" onclick="addDo()">追加</button></div>
+  </div>
+  <div class="panel"><div class="ptitle" style="color:rgba(255,77,109,.7)">DON'T — 禁止事項</div>
+    ${(S.plan.donts||[]).map(d=>`<div class="dontitem"><span style="flex:1">${esc(d.text)}</span><button class="del" onclick="delDont('${d.id}')">✕</button></div>`).join('')||'<div class="empty">なし</div>'}
+    <div class="addrow"><input id="dontin" placeholder="禁止ルールを追加"><button class="btn red" onclick="addDont()">追加</button></div>
+  </div>`;
+  requestAnimationFrame(()=>{requestAnimationFrame(()=>{
+    $('#grval').style.strokeDashoffset=circ*(1-C.health/100);
+    roll($('#healthnum'),C.health,v=>Math.round(v));
+    roll($('#pnlnum'),C.pnl,v=>fmtUsd(v));
+  })});
+}
+function roll(el,to,f){if(!el)return;const t0=performance.now(),dur=900;function step(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=f(to*e);if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
+function eqChart(){
+  const H=S.history||[];if(H.length<2)return '<div class="empty">同期を重ねると資産曲線が育ちます（1日1点自動記録）</div>';
+  const mode=S.settings.eqMode||'usd';
+  const vals=H.map(h=>mode==='jpy'?h.val*(h.fx||S.settings.usdJpy):h.val);
+  const W=320,Ht=96,pad=6;
+  const mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;
+  const px=i=>pad+i*(W-pad*2)/(vals.length-1);
+  const py=v=>Ht-pad-(v-mn)*(Ht-pad*2)/rg;
+  const pts=vals.map((v,i)=>px(i).toFixed(1)+','+py(v).toFixed(1)).join(' ');
+  const up=vals[vals.length-1]>=vals[0];const col=up?'#2fe6a7':'#ff4d6d';
+  const f=v=>mode==='jpy'?fmtJpy(v):fmtUsd(v);
+  const dIdx={};H.forEach((h,i)=>dIdx[h.d]=i);
+  let marks='';
+  (S.journal||[]).slice(0,60).forEach(j=>{
+    const i=dIdx[String(j.dt||'').slice(0,10)];if(i==null)return;
+    const X=px(i),Y=py(vals[i]);const buy=j.side==='BUY';
+    marks+=`<polygon points="${X.toFixed(1)},${(Y+(buy?4:-4)).toFixed(1)} ${(X-3.4).toFixed(1)},${(Y+(buy?10:-10)).toFixed(1)} ${(X+3.4).toFixed(1)},${(Y+(buy?10:-10)).toFixed(1)}" fill="${buy?'#2fe6a7':'#ff4d6d'}" opacity=".95"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${Ht}" style="width:100%;height:auto;display:block">
+    <polyline points="${pts} ${px(vals.length-1).toFixed(1)},${Ht-pad} ${px(0).toFixed(1)},${Ht-pad}" fill="${up?'rgba(47,230,167,.09)':'rgba(255,77,109,.09)'}" stroke="none"/>
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" style="filter:drop-shadow(0 0 5px ${col})"/>
+    <circle cx="${px(vals.length-1)}" cy="${py(vals[vals.length-1])}" r="2.6" fill="${col}"/>${marks}</svg>
+  <div class="eqmeta"><span>${H[0].d.slice(5)}〜${H[H.length-1].d.slice(5)}</span><b style="color:${col}">${f(vals[vals.length-1])}</b><span>${f(mn)}〜${f(mx)}</span></div>`;
+}
+function eqPanel(){
+  const mode=S.settings.eqMode||'usd';
+  return `<div class="panel"><div class="ptitle">EQUITY CURVE<span class="r">${(S.history||[]).length}日分</span></div>
+  <div class="eqseg"><button class="${mode==='usd'?'on':''}" onclick="S.settings.eqMode='usd';save();renderOps()">USD</button><button class="${mode==='jpy'?'on':''}" onclick="S.settings.eqMode='jpy';save();renderOps()">JPY</button></div>
+  ${eqChart()}</div>`;
+}
+function evPanel(){
+  const day0=new Date();day0.setHours(0,0,0,0);
+  const evs=(S.events||[]).map(e=>({...e,dl:Math.round((new Date(e.date+'T00:00:00')-day0)/864e5)})).filter(e=>e.dl>=0).sort((a,b)=>a.dl-b.dl).slice(0,8);
+  return `<div class="panel"><div class="ptitle">EVENT RADAR<span class="r">決算・材料予定</span></div>
+  ${evs.length?evs.map(e=>`<div class="evrow"><span class="evdl ${e.dl<=1?'hot':e.dl<=3?'warm':''}">${e.dl===0?'本日':'D-'+e.dl}</span><b>${esc(e.ticker)}</b><span class="evlb">${esc(e.label||'イベント')}</span><span class="evdt">${esc((e.date||'').slice(5))}</span><button class="del" onclick="delEvent('${e.id}')">✕</button></div>`).join(''):'<div class="empty">予定なし。AIパイプラインで決算・イベントも自動取得されます</div>'}
+  </div>`;
+}
+function delEvent(id){S.events=(S.events||[]).filter(e=>e.id!==id);save();renderOps()}
+function voiceBrief(){
+  try{
+    const C=calc();const M=S.ai?.market;const left=(S.plan.dos||[]).filter(d=>!d.done).length;
+    const top=C.issues.find(i=>i.sev==='crit')||C.issues.find(i=>i.sev==='warn');
+    let t=`コチラ相棒ロボ、BUDDY。本日の司令、${C.verdict}。健全度${C.health}パーセント。${C.vreason}。`;
+    if(top)t+=`注意。${top.msg}。`;
+    if(M&&M.rank&&M.rank[0])t+=`注目筆頭は${M.rank[0].t}。`;
+    t+=`残りタスク${left}件。以上、通信終了。`;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t.replace(/[⛔🎯📅⚡≤≥$]/g,' '));
+    u.lang='ja-JP';u.rate=1.06;speechSynthesis.speak(u);beep(880,.05);
+  }catch(e){toast('この環境は音声合成に非対応です')}
+}
+function setConcl(v){S.plan.conclusion=S.plan.conclusion===v?null:v;beep(660);save();renderAll();if(S.plan.conclusion)shisa('normal',SHISA.concl[S.plan.conclusion]||'',5500)}
+function toggleDo(id){const d=S.plan.dos.find(x=>x.id===id);if(d){d.done=!d.done;beep(d.done?990:440,.06);if(d.done){shisaOnDone();missionMark('task')}}save();renderOps();renderHUD()}
+function delDo(id){S.plan.dos=S.plan.dos.filter(x=>x.id!==id);save();renderOps();renderHUD()}
+function addDo(){const v=$('#doin').value.trim();if(!v)return;S.plan.dos.push({id:uid(),text:v,done:false});beep(880);save();renderOps();renderHUD()}
+function delDont(id){S.plan.donts=S.plan.donts.filter(x=>x.id!==id);save();renderOps()}
+function addDont(){const v=$('#dontin').value.trim();if(!v)return;S.plan.donts.push({id:uid(),text:v});beep(520);save();renderOps()}
+
+/* ============ TAB: 保有 ============ */
+function renderPos(){
+  const C=calc();
+  const cash=S.cash||{};
+  monMigrate();
+  $('#tab-pos').innerHTML=`
+  ${ranchPanel()}
+  <div class="sumstrip">
+    <div class="gs"><small>評価額</small><b>${fmtUsd(C.val)}</b><i>${fmtJpy(C.val*C.fx)}</i></div>
+    <div class="gs"><small>損益</small><b class="${C.pnl>=0?'grnc':'redc'}">${fmtUsd(C.pnl)}</b><i class="${C.pnl>=0?'grnc':'redc'}">${C.cost?pct(C.pnl/C.cost*100):'—'}</i></div>
+    <div class="gs"><small>現金</small><b>${fmtJpy(cash.jpy||0)}</b><i>${cash.usd==null?'USD未入力':fmtUsd(cash.usd)}</i></div>
+  </div>
+  ${riskPanel()}
+  ${(S.positions||[]).map(p=>{
+    const v=p.shares*(p.price||0), c=p.shares*p.avgCost, pl=v-c, plp=c?pl/c*100:0;
+    const stale=hAgo(p.priceAt);
+    const m=monCalc(p);
+    const rr=rsi14((S.spark||{})[p.ticker]);
+    return `<div class="pos ${pl>=0?'up':'dn'}">
+      <div class="pos-top">
+        <button class="mon-mini" onclick="monModal('${p.id}')">${monSVG(m.line,m.stage,26)}</button>
+        <span class="pos-tk">${esc(p.ticker)}</span>
+        <span class="badge ${p.role==='core'?'core':'trade'}">${p.role==='core'?'CORE':'TRADE'}</span>
+        <span class="pos-nm">${esc(p.name||'')}</span>
+        <div class="pos-price"><b>$${(p.price||0).toFixed(2)}</b><small class="${(p.changePct||0)>=0?'grnc':'redc'}">${pct(p.changePct||0)}</small></div>
+      </div>
+      <div class="pos-mid"><span><b>${p.shares}</b>株 @ $${p.avgCost}</span><span>取得 <b>${fmtUsd(c)}</b></span><span class="${stale>24?'ambc':''}">${agoTxt(stale)}</span><span class="sparkbox" onclick="chartModal('${p.ticker}')">${spark(p.ticker)}</span></div>
+      <div class="pos-pnl"><span class="big">${fmtUsd(pl)}</span><span class="pct">${pct(plp)}</span><span class="jpy">${fmtJpy(pl*C.fx)}</span></div>
+      <div class="chips">
+        ${(p.stop||p.stopPx)?`<span class="chip stopset">損切 ${p.stopPx?`$${p.stopPx}`:''}${p.stop?` ${esc(p.stop)}`:''}</span>`:(p.role==='core'?`<span class="chip">損切 未設定(コア)</span>`:`<span class="chip nostop">⚠ 損切り未設定</span>`)}
+        ${(p.take||p.takePx)?`<span class="chip takeset">利確 ${p.takePx?`$${p.takePx}`:''}${p.take?` ${esc(p.take)}`:''}</span>`:`<span class="chip">利確 未設定</span>`}
+        ${rr!=null?`<span class="chip" style="${rr>=70?'border-color:rgba(255,77,109,.45);color:var(--red)':rr<=30?'border-color:rgba(47,230,167,.4);color:var(--green)':''}">RSI ${rr}</span>`:''}
+        ${p.next?`<span class="chip">次: ${esc(p.next)}</span>`:''}
+        <span class="chip" style="margin-left:auto"><button class="editbtn" onclick="openPos('${p.id}')">EDIT</button></span>
+      </div>
+      ${p.aiAdvice&&!p.aiAdvice.applied?`<div class="advice"><div class="adv-h">AI提案<small>${esc((p.aiAdvice.at||'').slice(5,16).replace('T',' '))}</small><button class="advbtn" onclick="adoptAdvice('${p.id}')">採用</button></div>${(p.aiAdvice.stop||p.aiAdvice.stopPx)?`<div class="rk-plan stop"><b>損切</b><span>${p.aiAdvice.stopPx?`$${p.aiAdvice.stopPx} `:''}${esc(p.aiAdvice.stop||'')}</span></div>`:''}${(p.aiAdvice.take||p.aiAdvice.takePx)?`<div class="rk-plan take"><b>利確</b><span>${p.aiAdvice.takePx?`$${p.aiAdvice.takePx} `:''}${esc(p.aiAdvice.take||'')}</span></div>`:''}${p.aiAdvice.next?`<div class="rk-plan entry"><b>次</b><span>${esc(p.aiAdvice.next)}</span></div>`:''}${p.aiAdvice.comment?`<div class="adv-c">${esc(p.aiAdvice.comment)}</div>`:''}</div>`:''}
+      ${p.memo?`<div class="pos-memo">${esc(p.memo)}</div>`:''}
+    </div>`}).join('')||'<div class="panel empty">ポジションなし。＋で追加</div>'}
+  <div class="panel"><div class="ptitle">現金</div>
+    <div class="setrow"><label>JPY</label><input type="number" value="${cash.jpy??''}" onchange="setCash('jpy',this.value)"></div>
+    <div class="setrow"><label>USD</label><input type="number" value="${cash.usd??''}" placeholder="未入力" onchange="setCash('usd',this.value)"></div>
+  </div>`;
+  evoFlush();
+}
+function setCash(k,v){S.cash=S.cash||{};S.cash[k]=v===''?null:parseFloat(v);save();renderAll();toast('現金を更新')}
+function openPos(id){
+  const p=id?S.positions.find(x=>x.id===id):null;
+  openModal(`<h3>${p?'ポジション編集':'ポジション追加'}</h3>
+  <div class="frow2">
+    <div class="frow"><label>ティッカー</label><input id="f-tk" value="${esc(p?.ticker||'')}" placeholder="JMIA" style="text-transform:uppercase"></div>
+    <div class="frow"><label>名称</label><input id="f-nm" value="${esc(p?.name||'')}" placeholder="ジュミア"></div>
+  </div>
+  <div class="frow2">
+    <div class="frow"><label>株数</label><input id="f-sh" type="number" value="${p?.shares??''}"></div>
+    <div class="frow"><label>平均取得 $</label><input id="f-avg" type="number" step="0.01" value="${p?.avgCost??''}"></div>
+  </div>
+  <div class="frow2">
+    <div class="frow"><label>現在値 $</label><input id="f-pr" type="number" step="0.01" value="${p?.price??''}"></div>
+    <div class="frow"><label>区分</label><select id="f-role"><option value="trade" ${p?.role!=='core'?'selected':''}>TRADE（枠内）</option><option value="core" ${p?.role==='core'?'selected':''}>CORE（固定）</option></select></div>
+  </div>
+  ${(p&&p.price)?`<div class="frow"><label>What-if シミュレーター（なぞって損益予測）</label>
+    <input type="range" id="f-sim" min="${(p.price*0.5).toFixed(2)}" max="${(p.price*1.6).toFixed(2)}" step="0.01" value="${p.price}" oninput="simPnl(this.value)">
+    <div id="f-simout" class="simout">スライダーで価格を動かすと損益が出ます</div></div>`:''}
+  <div class="frow2">
+    <div class="frow"><label>損切りプラン</label><input id="f-stop" value="${esc(p?.stop||'')}" placeholder="例) 6.8割れ撤退"></div>
+    <div class="frow"><label>利確プラン</label><input id="f-take" value="${esc(p?.take||'')}" placeholder="例) 8.5で半分"></div>
+  </div>
+  <div class="frow2">
+    <div class="frow"><label>損切り発動価格 $（監視対象）</label><input id="f-stoppx" type="number" step="0.01" value="${p?.stopPx??''}" placeholder="例) 6.80"></div>
+    <div class="frow"><label>利確到達価格 $</label><input id="f-takepx" type="number" step="0.01" value="${p?.takePx??''}" placeholder="例) 8.50"></div>
+  </div>
+  <div class="frow"><label>次のアクション</label><input id="f-next" value="${esc(p?.next||'')}"></div>
+  <div class="frow"><label>メモ</label><input id="f-memo" value="${esc(p?.memo||'')}"></div>
+  <div class="mbtns">
+    ${p?`<button class="btn red" onclick="delPos('${p.id}')">削除</button>`:''}
+    <button class="btn ghost" onclick="closeModal()">閉じる</button>
+    <button class="btn grn" onclick="savePos('${p?.id||''}')">保存</button>
+  </div>`);
+}
+function savePos(id){
+  const g=i=>$(i).value.trim();
+  const o={ticker:g('#f-tk').toUpperCase(),name:g('#f-nm'),shares:parseFloat(g('#f-sh'))||0,avgCost:parseFloat(g('#f-avg'))||0,price:parseFloat(g('#f-pr'))||0,role:$('#f-role').value,stop:g('#f-stop'),take:g('#f-take'),next:g('#f-next'),memo:g('#f-memo'),stopPx:g('#f-stoppx')===''?null:(parseFloat(g('#f-stoppx'))||null),takePx:g('#f-takepx')===''?null:(parseFloat(g('#f-takepx'))||null)};
+  if(!o.ticker){toast('ティッカー必須');return}
+  if(id){Object.assign(S.positions.find(x=>x.id===id),o)}
+  else S.positions.push(Object.assign({id:uid(),changePct:0,priceAt:new Date().toISOString(),action:'check',bornAt:new Date().toISOString(),monStage:0},o));
+  beep(880);save();closeModal();renderAll();toast('保存しました')}
+function delPos(id){if(!confirm('このポジションを削除しますか？'))return;S.positions=S.positions.filter(x=>x.id!==id);save();closeModal();renderAll();toast('削除しました')}
+function adoptAdvice(id){const p=S.positions.find(x=>x.id===id);if(!p||!p.aiAdvice)return;p.stop=p.aiAdvice.stop||p.stop;p.take=p.aiAdvice.take||p.take;p.next=p.aiAdvice.next||p.next;if(p.aiAdvice.stopPx)p.stopPx=p.aiAdvice.stopPx;if(p.aiAdvice.takePx)p.takePx=p.aiAdvice.takePx;p.aiAdvice.applied=true;beep(990,.08);save();renderAll();toast(p.ticker+' にAI提案を反映（発動価格もセット）');shisa('normal','発動価格をセット。'+p.ticker+'はボクが監視シマス',6000)}
+
+/* ============ TAB: AI ============ */
+function renderAI(){
+  const M=S.ai?.market;
+  const upd=`
+  <div class="panel"><div class="ptitle">AI ANALYSIS PIPELINE<span class="r" id="aisrc">確認中…</span></div>
+    <div class="iorow" style="margin-bottom:8px">
+      <button class="btn grn" id="aiAutoBtn" onclick="aiAutoRun('market')">⚡ ワンタップ市場分析</button>
+      <button class="btn" id="aiRevBtn" onclick="aiAutoRun('review')">📝 週次レビュー生成</button>
+    </div>
+    <button class="btn wide" onclick="councilOpen()" style="margin-bottom:8px">🤖 BUDDYと作戦会議（チャット）</button>
+    <div class="aisteps">自動が使えない環境は手動で：① プロンプト生成 → ② Claude/ChatGPTに貼る → ③ JSONコードブロックを貼付</div>
+    <div class="iorow" style="margin-bottom:8px">
+      <button class="btn ghost" onclick="showPrompt()">① プロンプト生成</button>
+      <button class="btn ghost" onclick="applyAiFromBox()">③ 貼付を反映</button>
+    </div>
+    <textarea id="aibox" placeholder="AIの回答（jsonコードブロック）をそのまま貼り付け"></textarea>
+  </div>`;
+  if(!M){$('#tab-ai').innerHTML=upd+'<div class="panel empty">AI分析データなし。上のパイプラインで生成できます</div>';updateAiSrcLabel();return}
+  const cls=M.concl==='attack'?'atk':'dfn', lbl=M.concl==='attack'?'攻め':M.concl==='defend'?'守り':'—';
+  $('#tab-ai').innerHTML=upd+`
+  <div class="aihero ${cls}">
+    <div class="aihero-top"><span style="font-size:1.1rem">${M.concl==='attack'?'⚔':'🛡'}</span><span class="aihero-v">${lbl}</span><span class="aihero-at">${esc(M.at||'')}</span></div>
+    <p>${esc(M.text||M.reason||'')}</p>
+    <div class="srcs">${(M.src||[]).map(s=>`<span class="src">${esc(s)}</span>`).join('')}</div>
+  </div>
+  <div class="panel"><div class="ptitle">AI ALERTS<span class="r">${(M.alerts||[]).length}件</span></div>
+    ${(M.alerts||[]).map(a=>`<div class="alert-li">${esc(a)}</div>`).join('')||'<div class="empty">なし</div>'}
+  </div>
+  <div class="ptitle" style="padding:2px 4px 8px">TARGET RANK<span class="r">スコア順</span></div>
+  ${(M.rank||[]).map((r,i)=>`<div class="rk">
+    <div class="rk-top"><span class="rk-no">#${String(i+1).padStart(2,'0')}</span><span class="rk-tk">${esc(r.t)}</span>
+      <span class="rk-act ${r.a==='probe'?'probe':'check'}">${r.a==='probe'?'打診可':'監視'}</span>
+      ${r.conf==='high'?'<span class="rk-act probe" style="background:rgba(255,180,84,.12);color:var(--amber)">確度高</span>':''}
+      <span class="rk-sc">${r.s}<small>/100</small></span></div>
+    <div class="rk-bar"><i style="--w:${(r.s||0)/100}"></i></div>
+    <div class="rk-r">${esc(r.r||'')}</div>
+    <div class="rk-plans">
+      ${r.stopPlan?`<div class="rk-plan stop"><b>損切</b><span>${esc(r.stopPlan)}</span></div>`:''}
+      ${r.takePlan?`<div class="rk-plan take"><b>利確</b><span>${esc(r.takePlan)}</span></div>`:''}
+      ${r.entryPlan?`<div class="rk-plan entry"><b>入り方</b><span>${esc(r.entryPlan)}</span></div>`:''}
+    </div>
+    <div class="rk-btns">
+      ${!(S.watch||[]).includes(r.t)&&!(S.positions||[]).find(p=>p.ticker===r.t)?`<button class="mini" onclick="rankWatch(${i})">＋監視</button>`:''}
+      <button class="mini grn" onclick="rankDo(${i})">DO化</button>
+    </div>
+  </div>`).join('')}
+  ${shadowPanel()}
+  <div class="empty" style="padding-top:6px">※ rank・テーマ・ニュースはAIパイプライン / 価格同期 / JSON取込で更新</div>`;
+  updateAiSrcLabel();
+}
+
+/* ---- AI手動パイプライン ---- */
+function buildPrompt(){
+  const now=new Date();
+  const pos=(S.positions||[]).map(p=>`- ${p.ticker}（${p.name||''}）${p.shares}株 @$${p.avgCost} 現在$${p.price} ${p.role==='core'?'[コア:売買対象外だが分析必要]':'[トレード]'} 損切:${p.stop||'未設定'} 利確:${p.take||'未設定'}`).join('\n');
+  const th=(S.themes||[]).map(t=>t.name).join(' / ');
+  return `あなたは米国株の実戦派アナリスト。以下のポートフォリオを最新の市場情報に基づいて分析し、最後に指定スキーマのJSONを \`\`\`json コードブロック1個だけで出力してください。
+
+## 基本情報（${now.toLocaleString('ja-JP')} 時点）
+- USD/JPY: ${S.settings.usdJpy}
+- トレード枠: ¥${(S.settings.frameJpy||0).toLocaleString('ja-JP')}（コア銘柄は枠外）
+- 現金: ¥${((S.cash&&S.cash.jpy)||0).toLocaleString('ja-JP')} / USD ${S.cash&&S.cash.usd!=null?S.cash.usd:'不明'}
+
+## 保有銘柄
+${pos||'なし'}
+
+## 監視銘柄
+${(S.watch||[]).join(', ')||'なし'}
+
+## テーマ（この名称のまま0-100でスコア更新）
+${th||'なし'}
+
+## 分析依頼
+1. 今日の市場結論を attack / defend で判定し、理由と3〜5文の総括
+2. 保有銘柄それぞれに損切り・利確（文章プランに加え発動価格 stopPx / takePx を数値で必須）・次のアクション・短評（positionsAdvice）
+3. 保有＋監視＋あなたが注目する銘柄から最大8件をスコア順にrank化（各銘柄に stopPlan / takePlan / entryPlan を具体価格で）
+4. 各テーマのスコア・トレンド(up/down/flat)・エントリー姿勢(pullback_only/watch/avoid)を更新
+5. 重要ニュース最大6件（i は 良/中/悪、a は一言アクション）
+6. リスク警告を alerts に最大6件
+7. 保有・監視銘柄の決算日など重要イベント予定を events に（date は YYYY-MM-DD 形式）
+
+## 厳守
+- 価格・数値は最新情報に基づく現実的な水準
+- 出力はJSONコードブロック1個のみ。前後に文章を書かない
+- キー名は下記スキーマから変えない
+
+\`\`\`json
+{
+  "market": {
+    "concl": "defend",
+    "reason": "一行理由",
+    "text": "3〜5文の総括",
+    "at": "${now.getMonth()+1}/${now.getDate()} 判断",
+    "alerts": ["警告1"],
+    "rank": [{"t":"CRWV","a":"check","r":"一行理由","s":90,"stopPlan":"99割れ撤退","takePlan":"112-118で利確","entryPlan":"押し目のみ小さく"}],
+    "src": ["参照情報源"]
+  },
+  "positionsAdvice": [{"ticker":"JMIA","stop":"6.8割れ警戒","stopPx":6.8,"take":"8.5で一部利確","takePx":8.5,"next":"決算まで保持","comment":"短評"}],
+  "themes": [{"name":"AI","score":86,"trend":"up","entry":"pullback_only","note":"一言"}],
+  "news": [{"t":"半導体","d":"${now.getMonth()+1}/${now.getDate()}","h":"見出し","s":"要約一文","i":"良","a":"一言アクション","src":"Reuters"}],
+  "events": [{"ticker":"JMIA","date":"2026-08-12","label":"Q2決算"}]
+}
+\`\`\``;
+}
+function showPrompt(){
+  openModal(`<h3>分析プロンプト（コピーしてAIへ）</h3>
+  <textarea id="promptbox" readonly style="width:100%;height:46vh;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px;font-size:.7rem;line-height:1.55;font-family:var(--jp)">${esc(buildPrompt())}</textarea>
+  <div class="mbtns"><button class="btn ghost" onclick="closeModal()">閉じる</button><button class="btn grn" onclick="copyPrompt()">全文コピー</button></div>`);
+}
+async function copyPrompt(){
+  const t=$('#promptbox');
+  try{await navigator.clipboard.writeText(t.value);toast('コピー完了。AIに貼り付けてください')}
+  catch(e){t.focus();t.select();try{document.execCommand('copy');toast('コピー完了')}catch(e2){toast('長押しで全選択してコピーしてください')}}
+}
+function applyAiFromBox(){
+  const t=$('#aibox');
+  if(!t.value.trim()){toast('AIの回答JSONを貼り付けてください');return}
+  if(applyAiText(t.value))t.value='';
+}
+function applyAiText(raw){
+  try{
+    let t=String(raw).trim();
+    const m=t.match(/```(?:json)?\s*([\s\S]*?)```/); if(m)t=m[1];
+    const a=t.indexOf('{'),b=t.lastIndexOf('}');
+    if(a<0||b<=a)throw new Error('no json');
+    const j=JSON.parse(t.slice(a,b+1));
+    const now=new Date().toISOString();
+    const cnt={rank:0,themes:0,news:0,adv:0,ev:0};
+    if(j.market){
+      const mk=j.market;S.ai=S.ai||{};
+      S.ai.market={at:mk.at||now.slice(0,16).replace('T',' '),atIso:now,concl:mk.concl==='attack'?'attack':'defend',reason:mk.reason||'',text:mk.text||'',
+        alerts:Array.isArray(mk.alerts)?mk.alerts.map(String):[],
+        rank:(Array.isArray(mk.rank)?mk.rank:[]).map(r=>({t:String(r.t||'').toUpperCase(),a:r.a==='probe'?'probe':'check',r:r.r||'',s:Math.max(0,Math.min(100,+r.s||0)),conf:r.conf||null,source:'manual_ai',stopPlan:r.stopPlan||'',takePlan:r.takePlan||'',entryPlan:r.entryPlan||''})),
+        src:Array.isArray(mk.src)?mk.src.map(String):['手動AI分析']};
+      cnt.rank=S.ai.market.rank.length;
+      shadowIngest(S.ai.market.rank);
+    }
+    if(Array.isArray(j.themes)&&j.themes.length){
+      S.themes=j.themes.map(t2=>({id:uid(),name:String(t2.name||''),score:Math.max(0,Math.min(100,+t2.score||0)),trend:['up','down','flat'].includes(t2.trend)?t2.trend:'flat',entry:['pullback_only','watch','avoid'].includes(t2.entry)?t2.entry:'watch',note:t2.note||'',at:now,src:'ai'}));
+      cnt.themes=S.themes.length;
+    }
+    if(Array.isArray(j.news)&&j.news.length){
+      const add=j.news.map(n=>({id:uid(),t:n.t||'',d:n.d||'',h:String(n.h||''),s:n.s||'',i:['良','中','悪'].includes(n.i)?n.i:'中',a:n.a||'',src:n.src||'AI',at:now}));
+      const seen=new Set(add.map(n=>n.h));
+      S.news=[...add,...(S.news||[]).filter(n=>!seen.has(n.h))].slice(0,40);
+      cnt.news=add.length;
+    }
+    if(Array.isArray(j.positionsAdvice)){
+      j.positionsAdvice.forEach(ad=>{
+        const p=(S.positions||[]).find(x=>x.ticker===String(ad.ticker||'').toUpperCase());
+        if(p){p.aiAdvice={stop:ad.stop||'',take:ad.take||'',next:ad.next||'',comment:ad.comment||'',stopPx:+ad.stopPx||null,takePx:+ad.takePx||null,at:now,applied:false};cnt.adv++}
+      });
+    }
+    if(Array.isArray(j.events)){
+      const add=j.events.map(e=>({id:uid(),ticker:String(e.ticker||'').toUpperCase(),date:String(e.date||''),label:e.label||'イベント'})).filter(e=>e.ticker&&/^\d{4}-\d{2}-\d{2}$/.test(e.date));
+      const key=e=>e.ticker+'|'+e.date;const seen=new Set(add.map(key));
+      S.events=[...add,...(S.events||[]).filter(e=>!seen.has(key(e)))].filter(e=>new Date(e.date+'T00:00:00')>=new Date(Date.now()-2*864e5)).slice(0,20);
+      cnt.ev=add.length;
+    }
+    save();renderAll();
+    toast(`AI分析を反映: rank${cnt.rank}・テーマ${cnt.themes}・ニュース${cnt.news}・提案${cnt.adv}・予定${cnt.ev}`);
+    beep(990,.12);
+    shisa('happy','AI分析を受信・反映完了デス！保有タブの提案もチェック推奨',7000);
+    return true;
+  }catch(e){toast('解析失敗: JSONコードブロックを確認してください');return false}
+}
+function rankDo(i){const r=S.ai?.market?.rank?.[i];if(!r)return;const txt=`${r.t}: ${r.entryPlan||'打診'}${r.takePlan?`（${r.takePlan}）`:''}`;if((S.plan.dos||[]).some(d=>d.text===txt)){toast('既にDOにあります');return}S.plan.dos.push({id:uid(),text:txt,done:false});beep(880);save();renderAll();toast('DOに追加: '+r.t)}
+function rankWatch(i){const r=S.ai?.market?.rank?.[i];if(!r)return;if(!S.watch.includes(r.t)){S.watch.push(r.t);save();renderAll();toast('監視に追加: '+r.t);botSync(true)}}
+
+/* ============ TAB: 市場 ============ */
+function radarSVG(themes){
+  const N=themes.length,cx=130,cy=118,R=86;
+  const pt=(i,r)=>{const a=Math.PI*2*i/N-Math.PI/2;return[(cx+r*Math.cos(a)).toFixed(1),(cy+r*Math.sin(a)).toFixed(1)]};
+  let rings='';[.25,.5,.75,1].forEach(f=>{rings+=`<polygon points="${themes.map((_,i)=>pt(i,R*f).join(',')).join(' ')}" fill="none" stroke="rgba(56,189,248,.12)" stroke-width="1"/>`});
+  let axes='';themes.forEach((_,i)=>{const[x,y]=pt(i,R);axes+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(56,189,248,.1)"/>`});
+  const poly=themes.map((t,i)=>pt(i,R*(t.score||0)/100).join(',')).join(' ');
+  let labels='';themes.forEach((t,i)=>{const[x,y]=pt(i,R+16);labels+=`<text x="${x}" y="${y}" fill="#8ea3bf" font-size="8.5" text-anchor="middle" dominant-baseline="middle" font-family="var(--jp)">${esc(t.name.length>6?t.name.slice(0,6):t.name)}</text>`});
+  let dots='';themes.forEach((t,i)=>{const[x,y]=pt(i,R*(t.score||0)/100);dots+=`<circle cx="${x}" cy="${y}" r="2.4" fill="${t.score>=85?'#2fe6a7':t.score>=70?'#38e1ff':'#8ea3bf'}"/>`});
+  return `<svg width="260" height="238" viewBox="0 0 260 238">${rings}${axes}
+    <polygon points="${poly}" fill="rgba(56,225,255,.13)" stroke="#38e1ff" stroke-width="1.6" style="filter:drop-shadow(0 0 6px rgba(56,225,255,.5))"/>
+    ${dots}${labels}</svg>`;
+}
+function renderMkt(){
+  const ths=[...(S.themes||[])].sort((a,b)=>b.score-a.score);
+  const trIcon=t=>t==='up'?'<span class="grnc">▲</span>':t==='down'?'<span class="redc">▼</span>':'<span class="mut">▶</span>';
+  const enB=e=>e==='pullback_only'?'<span class="th-en en-pull">押し目のみ</span>':e==='avoid'?'<span class="th-en en-avoid">回避</span>':'<span class="th-en en-watch">監視</span>';
+  const news={};(S.news||[]).forEach(n=>{const k=n.h;if(!news[k]||new Date(n.at)>new Date(news[k].at))news[k]=n});
+  const nlist=Object.values(news).sort((a,b)=>new Date(b.at)-new Date(a.at));
+  $('#tab-mkt').innerHTML=`
+  ${arenaPanel()}
+  <div class="panel"><div class="ptitle">THEME RADAR<span class="r">10テーマ</span></div>
+    <div id="radarbox">${radarSVG(S.themes||[])}</div>
+    ${ths.map(t=>`<div class="th-li"><span class="th-nm">${esc(t.name)}</span>
+      <div class="th-bar"><i style="--w:${t.score/100};background:${t.score>=85?'linear-gradient(90deg,#38e1ff,#2fe6a7)':t.score>=70?'#38e1ff':'#5a6b85'}"></i></div>
+      <span class="th-sc" style="color:${t.score>=85?'var(--green)':t.score>=70?'var(--cyan)':'var(--mut)'}">${t.score}</span>
+      <span class="th-tr">${trIcon(t.trend)}</span>${enB(t.entry)}</div>`).join('')}
+  </div>
+  <div class="panel"><div class="ptitle">WATCH LIST<span class="r">${(S.watch||[]).length}銘柄</span></div>
+    <div class="watchchips">${(S.watch||[]).map(w=>{const q=(S.watchQuotes||{})[w];return `<span class="wchip"><b class="wtk" onclick="chartModal('${esc(w)}')">${esc(w)}</b>${q?`<em class="wq ${q.changePct>=0?'grnc':'redc'}">$${(+q.price).toFixed(2)} ${pct(q.changePct)}</em>`:''}<button onclick="delWatch('${esc(w)}')">✕</button></span>`}).join('')||'<span class="empty">なし</span>'}</div>
+    <div class="addrow"><input id="win" placeholder="ティッカー追加" style="text-transform:uppercase"><button class="btn" onclick="addWatch()">追加</button></div>
+  </div>
+  <div class="ptitle" style="padding:2px 4px 8px">NEWS FEED<span class="r">重複除去済 ${nlist.length}件</span></div>
+  ${nlist.map(n=>`<div class="news">
+    <div class="news-top"><span class="imp ${n.i==='良'?'g':n.i==='悪'?'b':'m'}">${esc(n.i)}</span><span class="news-meta">${esc(n.t)} ・ ${esc(n.d)} ・ ${esc(n.src||'')}</span></div>
+    <h4>${esc(n.h)}</h4><p>${esc(n.s)}</p>${n.a?`<span class="act">→ ${esc(n.a)}</span>`:''}
+  </div>`).join('')||'<div class="panel empty">ニュースなし</div>'}`;
+}
+function addWatch(){const v=$('#win').value.trim().toUpperCase();if(!v)return;if(!S.watch.includes(v))S.watch.push(v);beep(880);save();renderMkt()}
+function delWatch(w){S.watch=S.watch.filter(x=>x!==w);if(S.watchQuotes)delete S.watchQuotes[w];save();renderMkt()}
+
+/* ============ TAB: 記録 ============ */
+function anxPanel(jr){
+  const closed=jr.filter(j=>j.pnl!=null&&isFinite(j.pnl));
+  if(!closed.length)return `<div class="panel"><div class="ptitle">TRADE ANALYTICS</div><div class="empty">実現損益つきの記録が増えると勝率・PFを自動集計します</div></div>`;
+  const wins=closed.filter(j=>j.pnl>0),loss=closed.filter(j=>j.pnl<0);
+  const wr=Math.round(wins.length/closed.length*100);
+  const gw=wins.reduce((a,j)=>a+j.pnl,0),gl=Math.abs(loss.reduce((a,j)=>a+j.pnl,0));
+  const pf=gl?(gw/gl).toFixed(2):(gw?'∞':'—');
+  const avgW=wins.length?gw/wins.length:0,avgL=loss.length?gl/loss.length:0;
+  const tags={};closed.forEach(j=>{const t=j.tag||'その他';tags[t]=(tags[t]||0)+j.pnl});
+  const tagRows=Object.entries(tags).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4)
+    .map(([t,v])=>`<div class="anx-tag"><span>${esc(t)}</span><b class="${v>=0?'grnc':'redc'}">${fmtUsd(v)}</b></div>`).join('');
+  const lessons=jr.filter(j=>j.lesson).slice(0,3).map(j=>`<div class="anx-ls">💡 ${esc(j.lesson)} <small>(${esc(j.ticker)})</small></div>`).join('');
+  return `<div class="panel"><div class="ptitle">TRADE ANALYTICS<span class="r">確定${closed.length}件</span></div>
+    <div class="gate-stats" style="margin-bottom:${(tagRows||lessons)?'10px':'0'}">
+      <div class="gs"><small>勝率</small><b class="${wr>=50?'grnc':'redc'}">${wr}%</b><i>${wins.length}勝${loss.length}敗</i></div>
+      <div class="gs"><small>PF</small><b class="${gl&&gw/gl>=1?'grnc':(gl?'redc':'grnc')}">${pf}</b><i>利${fmtUsd(gw)} 損${fmtUsd(gl)}</i></div>
+      <div class="gs"><small>平均勝/負</small><b class="grnc">${fmtUsd(avgW)}</b><i class="redc">${avgL?'-':''}${fmtUsd(avgL)}</i></div>
+    </div>
+    ${tagRows?`<div class="anx-tags">${tagRows}</div>`:''}
+    ${lessons}
+  </div>`;
+}
+function renderLog(){
+  const C=calc();
+  const J=S.jmia||{monitors:{},bulls:[],bears:[]};
+  const monLbl={gmv:'成長指標',orders:'需要/受注',deficit:'損益改善',cashbal:'現金残高'};
+  const monTxt={good:'良',bad:'悪',unknown:'不明'};
+  const jr=[...(S.journal||[])].sort((a,b)=>new Date(b.dt)-new Date(a.dt));
+  const realized=jr.reduce((a,j)=>a+(j.pnl||0),0);
+  $('#tab-log').innerHTML=`
+  ${anxPanel(jr)}
+  ${revPanel()}
+  ${trophyPanel()}
+  ${reportPanel()}
+  <div class="panel"><div class="ptitle">売買日誌<span class="r">実現損益 <span class="${realized>=0?'grnc':'redc'}">${fmtUsd(realized)}</span></span></div>
+    <button class="btn wide grn" onclick="openJr('')" style="margin-bottom:10px">＋ 取引を記録</button>
+    ${jr.map(j=>{const sug=(j.side==='SELL'&&j.pnl==null)?S.positions.find(p=>p.ticker===j.ticker):null;
+    return `<div class="jr" onclick="openJr('${j.id}')">
+      <div class="jr-top"><span class="side ${j.side==='BUY'?'b':'s'}">${j.side==='BUY'?'買':'売'}</span><span class="jr-tk">${esc(j.ticker)}</span>
+        ${j.tag?`<span class="tagc">${esc(j.tag)}</span>`:''}<span class="jr-dt">${esc((j.dt||'').replace('T',' '))}</span></div>
+      <div class="jr-mid"><b>${j.shares}</b>株 @ $${j.price}
+        ${j.pnl!=null?`<span class="jr-pnl ${j.pnl>=0?'grnc':'redc'}">${fmtUsd(j.pnl)}</span>`:sug?`<span class="jr-pnl ambc">推定 ${fmtUsd((j.price-sug.avgCost)*j.shares)}</span>`:''}</div>
+      ${j.memo?`<div class="jr-memo">${esc(j.memo)}</div>`:''}
+      ${j.lesson?`<div class="jr-lesson">${esc(j.lesson)}</div>`:''}
+    </div>`}).join('')||'<div class="empty">記録なし</div>'}
+  </div>
+  <div class="panel"><div class="ptitle">コア銘柄 監視モニター<span class="r">判定: ${J.judge==='noise'?'ノイズ':'構造変化'}</span></div>
+    <div class="mon">${Object.keys(monLbl).map(k=>{const v=J.monitors?.[k]||'unknown';const c=v==='good'?'g':v==='bad'?'b':'u';
+      return `<button class="${c}" onclick="cycleMon('${k}')">${monLbl[k]}<b>${monTxt[v]}</b></button>`}).join('')}</div>
+    <div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+      <button class="wat ${J.judge==='noise'?'on':''}" onclick="setJudge('noise')">ノイズ</button>
+      <button class="atk ${J.judge==='structural'?'on':''}" onclick="setJudge('structural')" style="--c:var(--red)">構造変化</button>
+    </div>
+    <div class="bb">
+      <div class="bulls"><h5>▲ BULLS</h5><ul>${(J.bulls||[]).map((b,i)=>`<li>${esc(b)}<button class="del" onclick="delBB('bulls',${i})">✕</button></li>`).join('')||'<li class="mut">なし</li>'}</ul>
+        <div class="addrow"><input id="bullin" placeholder="強気材料"><button class="btn grn" onclick="addBB('bulls')">＋</button></div></div>
+      <div class="bears"><h5>▼ BEARS</h5><ul>${(J.bears||[]).map((b,i)=>`<li>${esc(b)}<button class="del" onclick="delBB('bears',${i})">✕</button></li>`).join('')||'<li class="mut">なし</li>'}</ul>
+        <div class="addrow"><input id="bearin" placeholder="弱気材料"><button class="btn red" onclick="addBB('bears')">＋</button></div></div>
+    </div>
+  </div>
+  <div class="panel"><div class="ptitle">設定</div>
+    <div class="setrow"><label>USD/JPY</label><input type="number" step="0.01" value="${S.settings.usdJpy}" onchange="setFx(this.value)"></div>
+    <div class="setrow"><label>トレード枠（円）</label><input type="number" value="${S.settings.frameJpy}" onchange="S.settings.frameJpy=parseFloat(this.value)||0;save();renderAll();toast('枠を更新')"></div>
+    <div class="setrow"><label>価格API接続先（空欄=同一サーバー）</label><input class="wide" value="${esc(S.settings.apiBase||'')}" placeholder="https://…" onchange="S.settings.apiBase=this.value.trim();save()"></div>
+    <div class="setrow"><label>APIトークン</label><input class="wide" type="password" value="${esc(S.settings.apiToken||'')}" onchange="S.settings.apiToken=this.value.trim();save()"></div>
+    <div class="setrow"><label>GitHubトークン（gist権限）</label><input class="wide" type="password" value="${esc(S.settings.ghToken||'')}" onchange="S.settings.ghToken=this.value.trim();save()"></div>
+    <div class="setrow"><label>クラウド合言葉（暗号鍵）</label><input class="wide" type="password" value="${esc(S.settings.cloudPass||'')}" onchange="S.settings.cloudPass=this.value.trim();save()"></div>
+    <div class="setrow"><label>Gist ID（自動発行）</label><input class="wide" value="${esc(S.settings.gistId||'')}" placeholder="初回☁保存で自動作成" onchange="S.settings.gistId=this.value.trim();save()"></div>
+    <div class="setrow"><label>自動同期（分・0でOFF）</label><input type="number" min="0" value="${S.settings.autoSyncMin??5}" onchange="S.settings.autoSyncMin=Math.max(0,parseInt(this.value)||0);save();toast('自動同期を更新')"></div>
+    <div class="setrow"><label>急変動アラート（%・0でOFF）</label><input type="number" min="0" step="0.5" value="${S.settings.alarmPct??8}" onchange="S.settings.alarmPct=Math.max(0,parseFloat(this.value)||0);save();toast('アラート閾値を更新')"></div>
+    <div class="setrow"><label>プッシュ通知（Android/PC）</label><button class="btn" style="padding:7px 15px" onclick="notifSetup()">${S.settings.notifOn?'許可済み ✓':'許可する'}</button></div>
+    <div class="setrow"><label>効果音</label><div class="toggle ${S.settings.soundOn?'on':''}" onclick="S.settings.soundOn=!S.settings.soundOn;save();renderLog();beep(880)"></div></div>
+    <div class="setrow"><label>相棒ロボ BUDDY</label><div class="toggle ${S.settings.shisaOn!==false?'on':''}" onclick="S.settings.shisaOn=S.settings.shisaOn===false;save();renderLog();shisaApply();if(S.settings.shisaOn!==false){shisaSet('happy');shisa('happy','再起動完了！ボク、戻りマシタ',4000)}"></div></div>
+  </div>
+  <div class="panel"><div class="ptitle">データ入出力<span class="r">${store.persist?'自動保存: ON':'⚠ プレビュー環境（書出で保全）'}</span></div>
+    <textarea id="pastebox" placeholder='v2 JSONを貼り付けて「貼付取込」'></textarea>
+    <div class="iorow">
+      <button class="btn" onclick="importPaste()">貼付取込</button>
+      <button class="btn" onclick="$('#filein').click()">ファイル取込</button>
+      <button class="btn grn" onclick="exportJson()">JSON書出</button>
+      <button class="btn red" onclick="resetAll()">初期化</button>
+    </div>
+    <div class="iorow" style="margin-top:8px">
+      <button class="btn" onclick="cloudPush()">☁ クラウド保存</button>
+      <button class="btn" onclick="cloudPull()">☁ クラウド復元</button>
+    </div>
+    <div class="empty" style="padding:8px 0 0;text-align:left;color:var(--dim)">AES-GCMで暗号化してSecret Gistへ保存。合言葉を忘れると復元不可。機種変・PC⇄携帯の同期に。</div>
+    <input type="file" id="filein" accept=".json" style="display:none" onchange="importFile(this)">
+  </div>
+  <div class="foot">US COMMAND ULTRA v9.2 LEGEND — CLEAN START EDITION</div>`;
+}
+function cycleMon(k){const o=['unknown','good','bad'];const cur=S.jmia.monitors[k]||'unknown';S.jmia.monitors[k]=o[(o.indexOf(cur)+1)%3];beep(700);save();renderLog()}
+function setJudge(v){S.jmia.judge=v;save();renderLog()}
+function addBB(k){const el=$(k==='bulls'?'#bullin':'#bearin');const v=el.value.trim();if(!v)return;S.jmia[k].push(v);save();renderLog()}
+function delBB(k,i){S.jmia[k].splice(i,1);save();renderLog()}
+function setFx(v){S.settings.usdJpy=parseFloat(v)||S.settings.usdJpy;S.settings.fxAt=new Date().toISOString();S.settings.fxSource='manual';save();renderAll();toast('為替を更新')}
+function openJr(id){
+  const j=id?S.journal.find(x=>x.id===id):null;
+  const now=new Date();const dstr=j?.dt||now.toISOString().slice(0,16);
+  openModal(`<h3>${j?'取引を編集':'取引を記録'}</h3>
+  <div class="frow2">
+    <div class="frow"><label>ティッカー</label><input id="j-tk" value="${esc(j?.ticker||'')}" style="text-transform:uppercase"></div>
+    <div class="frow"><label>売買</label><select id="j-side"><option value="BUY" ${j?.side!=='SELL'?'selected':''}>買い</option><option value="SELL" ${j?.side==='SELL'?'selected':''}>売り</option></select></div>
+  </div>
+  <div class="frow2">
+    <div class="frow"><label>株数</label><input id="j-sh" type="number" value="${j?.shares??''}"></div>
+    <div class="frow"><label>価格 $</label><input id="j-pr" type="number" step="0.01" value="${j?.price??''}"></div>
+  </div>
+  <div class="frow2">
+    <div class="frow"><label>日時</label><input id="j-dt" type="datetime-local" value="${esc(dstr)}"></div>
+    <div class="frow"><label>タグ</label><input id="j-tag" value="${esc(j?.tag||'')}" placeholder="材料/損切り/利確…"></div>
+  </div>
+  <div class="frow"><label>実現損益 $（空欄で自動推定）</label><input id="j-pnl" type="number" step="0.01" value="${j?.pnl??''}"></div>
+  <div class="frow"><label>メモ</label><input id="j-memo" value="${esc(j?.memo||'')}"></div>
+  <div class="frow"><label>教訓</label><input id="j-lesson" value="${esc(j?.lesson||'')}" placeholder="次に活かすこと"></div>
+  <div class="mbtns">
+    ${j?`<button class="btn red" onclick="delJr('${j.id}')">削除</button>`:''}
+    <button class="btn ghost" onclick="closeModal()">閉じる</button>
+    <button class="btn grn" onclick="saveJr('${j?.id||''}')">保存</button>
+  </div>`);
+}
+function saveJr(id){
+  const g=i=>$(i).value.trim();
+  const o={ticker:g('#j-tk').toUpperCase(),side:$('#j-side').value,shares:parseFloat(g('#j-sh'))||0,price:parseFloat(g('#j-pr'))||0,dt:g('#j-dt'),tag:g('#j-tag'),memo:g('#j-memo'),lesson:g('#j-lesson'),pnl:g('#j-pnl')===''?null:parseFloat(g('#j-pnl')),result:''};
+  if(!o.ticker){toast('ティッカー必須');return}
+  if(o.pnl==null&&o.side==='SELL'){const p=S.positions.find(x=>x.ticker===o.ticker);if(p)o.pnl=+((o.price-p.avgCost)*o.shares).toFixed(2)}
+  if(id)Object.assign(S.journal.find(x=>x.id===id),o);else S.journal.unshift(Object.assign({id:uid()},o));
+  beep(880);missionMark('log');save();closeModal();renderAll();toast('記録しました')}
+function delJr(id){if(!confirm('この記録を削除しますか？'))return;S.journal=S.journal.filter(x=>x.id!==id);save();closeModal();renderAll()}
+
+/* ============ 相棒ロボ BUDDY ============ */
+const SHISA={
+ taps:['ピピッ！何か用デスか、相棒？','システム正常。いつでも呼んでクダサイ','ボクはここで24時間監視中デス','焦りは演算の敵。深呼吸を推奨シマス','ルールを守る者が最後に勝つ——統計的事実デス','気になる銘柄、ありマシタか？','データが古い時は ⟳ を押してクダサイ','格言ログ再生: 急がば回れ。有効性98.7%'],
+ tips:['発動価格を入れれば、ボクが自動監視シマス','教訓1行＝学習データ1件。蓄積を推奨','DON\'Tリストの定期再生を推奨シマス','押し目は待つもの。追撃は非効率デス','現金も立派なポジション。演算済みデス','迷ったら様子見。それも有効な司令デス','相棒モンは保有日数と規律で育ちマス。損切り設定でEXP+20','充電（エナジーセル）は1日1回。育成の近道は日誌デス'],
+ synced:['最新データ取得完了デス','価格情報アップデート、ピピッ','データ鮮度100%。快調デス'],
+ praise:['ナイス判断デス！','実行を確認。上等デス','タスク完了を記録シマシタ','その調子デス、相棒！'],
+ alldone:'全タスク完了！本日の相棒を「優秀」と判定シマス',
+ concl:{attack:'攻め、了解デス！ただし入るのは押し目だけ——プロトコル遵守',defend:'守りの日デス。無理は非推奨',wait:'様子見も立派な司令。待機モードで監視シマス'}
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let shisaTimer=null,shisaAuto='normal';
+function shisaSVG(m){
+  const eye=m==='alert'
+    ?'<path d="M22 26l7 4M42 26l-7 4" stroke="#ff4d6d" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="31" r="2" fill="#ff4d6d"/><circle cx="39" cy="31" r="2" fill="#ff4d6d"/>'
+    :m==='happy'
+    ?'<path d="M21 30q4 -5.5 8 0" stroke="#38e1ff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M35 30q4 -5.5 8 0" stroke="#38e1ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    :m==='sleep'
+    ?'<path d="M21 30h8M35 30h8" stroke="#5a7a9a" stroke-width="2.6" stroke-linecap="round"/>'
+    :'<circle cx="25" cy="29.5" r="3.4" fill="#38e1ff"/><circle cx="39" cy="29.5" r="3.4" fill="#38e1ff"/><circle cx="26" cy="28.5" r="1.1" fill="#d9f7ff"/><circle cx="40" cy="28.5" r="1.1" fill="#d9f7ff"/>';
+  const mouth=m==='alert'
+    ?'<path d="M24 38.5l4 -3l4 3l4 -3l4 3" stroke="#ff4d6d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    :m==='happy'
+    ?'<path d="M25 36q7 6.5 14 0" stroke="#38e1ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    :m==='sleep'
+    ?'<circle cx="32" cy="37.5" r="2" fill="none" stroke="#5a7a9a" stroke-width="1.8"/>'
+    :'<path d="M26 37h12" stroke="#38e1ff" stroke-width="2.4" stroke-linecap="round"/>';
+  const ant=m==='alert'?'#ff4d6d':m==='sleep'?'#5a6b85':'#ffb454';
+  const scr=m==='alert'?'rgba(255,77,109,.55)':'rgba(56,225,255,.45)';
+  const zzz=m==='sleep'?'<text x="49" y="13" font-size="9" fill="#8ea3bf" font-family="monospace">z z</text>':'';
+  return `<svg viewBox="0 0 64 64">
+   <line x1="32" y1="14" x2="32" y2="9" stroke="#5a6b85" stroke-width="2.5"/>
+   <circle cx="32" cy="7" r="3.6" fill="${ant}"/>
+   <rect x="7" y="27" width="6" height="12" rx="2.5" fill="#5a6b85"/>
+   <rect x="51" y="27" width="6" height="12" rx="2.5" fill="#5a6b85"/>
+   <rect x="12" y="14" width="40" height="38" rx="10" fill="#9fb3d1" stroke="#39415e" stroke-width="2.5"/>
+   <rect x="17" y="21" width="30" height="23" rx="6" fill="#0a0e18" stroke="${scr}" stroke-width="1.5"/>
+   ${eye}${mouth}
+   <circle cx="20" cy="48" r="1.6" fill="#39415e"/><circle cx="44" cy="48" r="1.6" fill="#39415e"/>
+   <rect x="27" y="46.5" width="10" height="3" rx="1.5" fill="#39415e"/>
+   ${zzz}</svg>`;
+}
+
+function shisaOn(){return S.settings.shisaOn!==false}
+function shisaApply(){const w=$('#shisawrap');if(!w)return;w.classList.toggle('off',!shisaOn())}
+function shisaSet(m){const w=$('#shisawrap'),av=$('#shisaav');if(!w||!av)return;w.className='shisa-wrap m-'+m+(shisaOn()?'':' off');av.innerHTML=shisaSVG(m)}
+function shisaMoodAuto(C){
+  if(!shisaOn())return;
+  shisaAuto=C.crits>0?'alert':C.priceH>72?'sleep':(C.pnl>0&&C.warns===0)?'happy':'normal';
+  if(!shisaTimer)shisaSet(shisaAuto);
+}
+function shisa(mood,htmlText,ms){
+  if(!shisaOn())return;
+  const b=$('#shisabub');if(!b)return;
+  shisaSet(mood);b.innerHTML=htmlText;b.classList.add('on');
+  clearTimeout(shisaTimer);
+  shisaTimer=setTimeout(()=>{b.classList.remove('on');shisaTimer=null;shisaSet(shisaAuto)},ms||6000);
+}
+function bark(){beep(1318,.07,.08);setTimeout(()=>beep(988,.07,.08),100);setTimeout(()=>beep(1318,.1,.08),200)}
+function shisaTap(){
+  beep(760,.04,.04);
+  shisa(shisaAuto,`${pick(SHISA.taps)}<div class="shisa-acts"><button class="mini" onclick="fortune()">予報演算</button><button class="mini" onclick="councilOpen()">作戦会議</button><button class="mini grn" onclick="voiceBrief()">🔊ブリーフ</button></div>`,12000);
+}
+function shisaOnDone(){
+  const left=(S.plan.dos||[]).filter(d=>!d.done).length;
+  if(left===0)shisa('happy',SHISA.alldone,8000);
+  else if(Math.random()<.4)shisa('happy',pick(SHISA.praise),4000);
+}
+function shisaGreet(){
+  if(!shisaOn())return;
+  const h=new Date().getHours();const C=calc();
+  const hi=h>=5&&h<11?'今日も相場日和デスね':h<17?'午後もよろしくお願いシマス':h<22?'夜の仕込み、準備OKデス':'米国市場の時間デス！フル稼働シマス';
+  const st=(S.streak&&S.streak.n>=2)?`<br>連続<b>${S.streak.n}日</b>目の出動。継続率、優秀デス`:'';
+  shisa(shisaAuto,`ハロー相棒！${hi}<br>本日の司令は「<b>${C.verdict}</b>」デス。${st}`,8000);
+}
+/* ---- 相場みくじ（日替わり・娯楽） ---- */
+const OMI=[
+ {r:'大吉',c:'var(--green)',m:'追い風を検知。それでもエントリーは押し目限定デス',o:'損切りライン即セット'},
+ {r:'中吉',c:'var(--cyan)',m:'欲張らず半分利確が最適解——演算結果デス',o:'利確帯を数値で予約'},
+ {r:'吉',c:'var(--cyan)',m:'見送りも勝ち筋。自信を持ってクダサイ',o:'DON\'Tリストを再生'},
+ {r:'小吉',c:'var(--amber)',m:'ポジションは小さく、期待値は大きくデス',o:'打診は最小ロット'},
+ {r:'末吉',c:'var(--mut)',m:'本日は観察日和。ログが資産になりマス',o:'日誌に教訓を1行'},
+ {r:'凶',c:'var(--red)',m:'荒天予報。現金の温存を強く推奨シマス',o:'新規エントリー封印'}
+];
+const LUCK=['予備バッテリー','六角レンチ','冷却ファン','ピカピカのLED','新品のギア','光学センサー','ハンダの匂い','アンテナ強化','静音モーター','ネジ一式','アルミボディ磨き','アップデートパッチ'];
+function dayseed(){const d=new Date().toISOString().slice(0,10);let h=0;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;return h}
+function fortune(){
+  const s=dayseed();const f=OMI[s%OMI.length];const li=LUCK[(s>>3)%LUCK.length];
+  window._fortuneTxt=`${f.r}。${f.m}。本日の護符、${f.o}。`;
+  openModal(`<h3>BUDDYの相場予報演算</h3>
+  <div class="omikuji">
+    <div class="omi-rank" style="color:${f.c}">${f.r}</div>
+    <div class="omi-msg">${f.m}</div>
+    <div class="omi-row"><b>本日の護符</b><span>${f.o}</span></div>
+    <div class="omi-row"><b>ラッキー</b><span>${li}</span></div>
+    <div class="omi-note">※BUDDYの娯楽モード出力デス。売買判断はルールとデータで。</div>
+  </div>
+  <div class="mbtns"><button class="btn ghost" onclick="closeModal()">閉じる</button><button class="btn" onclick="speakFortune()">🔊 読み上げ</button></div>`);
+  beep(660,.06);setTimeout(()=>beep(880,.08),90);
+}
+function speakFortune(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('ピピッ。本日の相場予報演算。'+window._fortuneTxt+' 以上、相棒ロボBUDDYでシタ。');u.lang='ja-JP';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+
+/* ============ 株モン牧場（MON RANCH） ============ */
+const MON_SPR={dragon:[["................","................","......0000......",".....011110.....","....01121110....","...0111211110...","...0121111210...","..011111211110..","..011211111110..","..011111112110..","..011121111110..","...0111111110...","...0112111210...","....01111110....",".....000000.....","................"],["................","......3..3......",".....030030.....","....01111110....","...0111111110...","..011211111210..","..01w1k11w1k10..","..011111111110..","..0111100111100.","..01113001110.3.","...011111111003.","...0112211110...","....01111110....",".....0.00.0.....","....00.00.00....","................"],["................",".......33.......","......0330......",".....011110.....","....01w1k110....","....0111111033..",".....0121110.3..","....0111110033..","...011111103....","..01121111003...","..0111111110....","..0111211110....","...00111100.....","....011.110.....","....0.0.0.0.....","....00...00....."],["......33........",".....0330...22..","....011110.020..","...01w1k1100220.","...0111111102220","....0121110.220.","...0111111020...","..0111111110....",".011211111103...",".01111111110.3..",".011112111103...","..0111111110....","..001111110.....","...011..110.....","...0.0..0.0.....","...00....00....."],["..2....33....2..","......0330......",".2..011w1k10..2.","...301111110.3..","..3.011211103...",".....01111103...","..2...0111110...",".....011121110..","....0111111110..","...011121110.2..","..011111110.....",".01121111102....",".01111111102....","..0111211110....","...00111100..2..",".2...0000......."]],shisa:[["................","................","......0000......",".....011110.....","....01121110....","...0111211110...","...0121111210...","..011111211110..","..011211111110..","..011111112110..","..011121111110..","...0111111110...","...0112111210...","....01111110....",".....000000.....","................"],["................","................",".....2.00.2.....","....20111102....","...2011111102...","..021w1k1w1k20..","..201111111102..","..021110011120..","..2011033011.2..","...011111110....","...2011111102...","....20111102....",".....2.00.2.....","....00....00....","................","................"],["................","....2.0000.2....","...201111102....","..2011w1k1102...","..0211111111....","..201110011120..","...0110330110...","...0111111110...","..011111111102..","..011121121102..","..0111111111.2..","...0011111100...","....011..110....","....0.0..0.0....","....00....00....","................"],["...2.2.00.2.2...","..2.011111102...",".2.01w1k1w1102..","..0111111111.2..",".2011100011102..","..011033330110..",".2.0110330110...","...0111001110...","..01111111110...",".0111211211102..",".011111111110.2.",".011112111110...","..00111111100...","...011...110....","...0.0...0.0....","...00.....00...."],[".3.2.3.33.3.2.3.","..2.03033030.2..",".2.011111111.2..",".2011w1k1w1102..",".2011111111102..",".20111000111.2..","..011033330110..",".2.0110330110.2.","...0111001110...","..011111111110..",".01112112112102.",".011111111111.2.",".0111121121110..","..001111111100..","...011....110...","...00......00..."]],whale:[["................","................","......0000......",".....011110.....","....01121110....","...0111211110...","...0121111210...","..011111211110..","..011211111110..","..011111112110..","..011121111110..","...0111111110...","...0112111210...","....01111110....",".....000000.....","................"],["................","................","................","......0000......","....00111100....","...0111311110...","..011w1k1111100.","..0111111311110.","..0122111111100.","...012221131100.","....00122110.0..","......00000.....","................","................","................","................"],["................","................",".....000000.....","...0011311100...","..011w1k1131100.",".01111111111110.",".0111311311100.0",".012211111311100",".0122211111110.0","..01222113110...","...001222110....",".....001100.....",".......00.......","................","................","................"],["................",".....0000000....","...001131311000.","..01w1k11111310.",".011111311311110",".011311111111100","0111111311310.0.","0122111111111100","0122211311111.0.",".012222111311100","..0122221131100.","...00122221100..",".....00122100...",".......00100....",".........00.....","................"],["..w...0000...w..","....00131100....","..001w1k1113100.",".011111311311110",".013111111111310","0111311131311100","0111111111111.0.","0122113111311100","0122211111111.0.",".012221131311100","..01222211110...","...0012222100.w.",".w...0012210....",".......00100....","....w....00.....","................"]],bird:[["................","................","......0000......",".....011110.....","....01121110....","...0111211110...","...0121111210...","..011111211110..","..011211111110..","..011111112110..","..011121111110..","...0111111110...","...0112111210...","....01111110....",".....000000.....","................"],["................","................","................",".....00000......","....0111110.....","...01w1k11033...","...0111111033...","...0121111100...","...01w2w111.....","...01w2w1110....","....0111110.....",".....00000......",".....3..3.......","....33..33......","................","................"],["................","................","....00000.......","...0111110......","..01w1k110333...","..011111110.....","..0121111100....","...01w2w211100..","...01w2w221110..","...011122211.0..","....01111110....",".....001100.....","......3.3.......",".....33.33......","................","................"],["................","...00000........","..0111110.......",".01w1k11033.....",".0111111103.....",".012111110......","..01w2w2111000..","..01w2w22211100.","..011w2w2221110.","...0111222211.0.","...011112221100.","....0111111.0...",".....001100.....","......3..3......",".....33..33.....","................"],[".....3....3.....","..00000..3.3....",".0111110.3.3.3..","01w1k110333.3...","0111111103.33...","012111110.3.....",".01w2w211100.3..",".01w2w2221113...",".011w2w22211130.","..011122223113..","..0111122211330.","...01111111.33..","....0011003.3...","......3..3.3....",".....33..33.....","....3.....3....."]]};
+const MON_PAL={"dragon": {"1": "#39c8e8", "2": "#8fe9ff", "3": "#ffb454"}, "shisa": {"1": "#ffb454", "2": "#c96f1e", "3": "#ff4d6d"}, "whale": {"1": "#4a9fe8", "2": "#cdeaff", "3": "#f2fbff"}, "bird": {"1": "#6d7ca3", "2": "#3a4361", "3": "#ff5563"}};
+const MON_COMMON={'0':'#0a0e18','w':'#ffffff','k':'#0a0e18'};
+const MON_NAMES={"dragon": ["竜のタマゴ", "プチリュモン", "コリュモン", "リューキュモン", "シンリュモン"], "shisa": ["獅子のタマゴ", "プチシーモン", "コシーサモン", "シーサモン", "キングシーサモン"], "whale": ["海のタマゴ", "プチベエモン", "コジンベモン", "ジンベエモン", "チュラウミモン"], "bird": ["森のタマゴ", "プチクイモン", "コクイナモン", "ヤンバルモン", "フェニクイモン"]};
+const LINE_JA={dragon:'守護龍系',shisa:'獅子系',whale:'海獣系',bird:'飛鳥系'};
+const MON_STAGE_TH=[0,10,40,110,260];
+
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function hashT(t){let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return h}
+function monLine(p){return p.role==='core'?'dragon':['shisa','whale','bird'][hashT(p.ticker)%3]}
+function monCalc(p){
+  const born=p.bornAt?new Date(p.bornAt).getTime():Date.now();
+  const days=Math.max(0,Math.floor((Date.now()-born)/864e5));
+  const plPct=p.avgCost?(((p.price||p.avgCost)/p.avgCost)-1)*100:0;
+  const jn=(S.journal||[]).filter(j=>j.ticker===p.ticker);
+  const wins=jn.filter(j=>(j.pnl||0)>0).length;
+  const exp=Math.round(days*2+Math.max(0,plPct)*3+((p.stop||p.stopPx)?20:0)+((p.take||p.takePx)?10:0)+jn.length*4+wins*8+(p.fedExp||0));
+  let stage=0;for(let i=MON_STAGE_TH.length-1;i>=0;i--){if(exp>=MON_STAGE_TH[i]){stage=i;break}}
+  const next=stage<4?MON_STAGE_TH[stage+1]:null;
+  const lv=Math.min(99,Math.floor(Math.sqrt(Math.max(0,exp)))+1);
+  let mood='元気';
+  if(p.stopPx&&p.price&&p.price<=p.stopPx)mood='負傷';
+  else if(plPct<=-15)mood='衰弱';
+  else if(plPct>=30)mood='覚醒';
+  return{line:monLine(p),stage,exp,next,lv,mood,days,plPct};
+}
+function monSVG(line,stage,px){
+  const arr=MON_SPR[line]||MON_SPR.shisa;
+  const g=arr[stage]||arr[0];
+  const pal=Object.assign({},MON_COMMON,MON_PAL[line]||{});
+  let r='';
+  for(let y=0;y<16;y++){const row=g[y];for(let x=0;x<16;x++){const ch=row[x];if(ch==='.')continue;const c=pal[ch];if(!c)continue;r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`}}
+  return `<svg class="monspr" viewBox="0 0 16 16" width="${px}" height="${px}" shape-rendering="crispEdges">${r}</svg>`;
+}
+function monMigrate(){
+  let ch=false;
+  (S.positions||[]).forEach(p=>{
+    if(!p.bornAt){
+      const buys=(S.journal||[]).filter(j=>j.ticker===p.ticker&&j.side==='BUY').map(j=>j.dt).sort();
+      p.bornAt=buys[0]||p.priceAt||new Date().toISOString();ch=true;
+    }
+    if(p.monStage==null){p.monStage=monCalc(p).stage;ch=true;}
+  });
+  if(ch)save();
+}
+let EVOQ=[];
+function ranchPanel(){
+  const ps=S.positions||[];let ch=false;
+  const cells=ps.map(p=>{
+    const m=monCalc(p);
+    if(p.monStage!=null&&m.stage>p.monStage){EVOQ.push([p.id,p.monStage,m.stage]);p.monStage=m.stage;ch=true}
+    S.dex=S.dex||{};
+    if(S.dex[m.line]==null||S.dex[m.line]<m.stage){S.dex[m.line]=m.stage;ch=true}
+    const cls=m.mood==='衰弱'?'weak':m.mood==='覚醒'?'awake':m.mood==='負傷'?'hurt':'';
+    return `<button class="ranchmon ${cls}" onclick="monModal('${p.id}')">${monSVG(m.line,m.stage,46)}<span class="rm-tk">${esc(p.ticker)}</span><span class="rm-lv">Lv${m.lv}</span></button>`;
+  }).join('');
+  if(ch)save();
+  return `<div class="panel"><div class="ptitle">MON RANCH<span class="r"><button class="mini" onclick="dexModal()" style="padding:3px 10px">📖 図鑑 ${dexCount()}/22</button></span></div>
+  <div class="ranchrow">${cells||'<div class="empty" style="width:100%">ポジションを追加すると相棒モンのタマゴが生まれマス</div>'}</div></div>`;
+}
+function evoFlush(){
+  if(!EVOQ.length)return;
+  const [id,from,to]=EVOQ[0];EVOQ=[];
+  const p=(S.positions||[]).find(x=>x.id===id);if(!p)return;
+  setTimeout(()=>evoModal(p,from,to),400);
+}
+function monModal(id){
+  const p=(S.positions||[]).find(x=>x.id===id);if(!p)return;
+  const m=monCalc(p);
+  const base=MON_STAGE_TH[m.stage];
+  const prog=m.next?Math.max(0,Math.min(100,Math.round((m.exp-base)/(m.next-base)*100))):100;
+  const fedToday=p.fedAt===todayStr();
+  const cls=m.mood==='衰弱'?'weak':m.mood==='覚醒'?'awake':m.mood==='負傷'?'hurt':'';
+  const path=[0,1,2,3,4].map(st=>`<span class="evopip ${st===m.stage?'cur':st<m.stage?'past':'fut'}">${monSVG(m.line,st,28)}</span>`).join('<i class="evosep">›</i>');
+  openModal(`<h3>${esc(p.ticker)} の相棒</h3>
+  <div class="monhero ${cls}">${monSVG(m.line,m.stage,104)}</div>
+  <div class="monname">${MON_NAMES[m.line][m.stage]}</div>
+  <div class="monmeta">Lv${m.lv} ・ ${LINE_JA[m.line]} ・ 気分: ${m.mood} ・ 育成${m.days}日 ・ ${pct(m.plPct)}</div>
+  <div class="prog" style="margin:10px 0 5px"><i style="width:${prog}%"></i></div>
+  <div class="monexp">EXP ${m.exp}${m.next?` ／ 次の進化まで あと${m.next-m.exp}`:'（究極体・最終形態）'}</div>
+  <div class="evopath">${path}</div>
+  <div class="monhow">EXPの源：保有日数×2 ／ 含み益%×3 ／ 損切り設定+20 ／ 利確設定+10 ／ 日誌+4 ／ 勝ち+8 ／ 充電+5</div>
+  <div class="mbtns"><button class="btn ghost" onclick="closeModal()">閉じる</button><button class="btn grn" ${fedToday?'disabled':''} onclick="monFeed('${p.id}')">🔋 エナジーセル${fedToday?'（充電済）':''}</button></div>`);
+}
+function monFeed(id){
+  const p=(S.positions||[]).find(x=>x.id===id);if(!p)return;
+  const d=todayStr();
+  if(p.fedAt===d){toast('本日の充電は完了済みデス');return}
+  p.fedAt=d;p.fedExp=(p.fedExp||0)+5;
+  beep(340,.06,.09);setTimeout(()=>beep(300,.07,.09),100);
+  missionMark('log');
+  save();closeModal();renderAll();
+  shisa('happy','エネルギー補給、完了デス！ピピーッ',4500);
+}
+function evoFanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.13,.07),i*140))}
+function evoModal(p,from,to){
+  const line=monLine(p);
+  openModal(`<h3>EVOLUTION</h3>
+  <div class="evobox">
+    <div class="evocell">${monSVG(line,from,64)}<span>${MON_NAMES[line][from]}</span></div>
+    <div class="evoarw">≫</div>
+    <div class="evocell new">${monSVG(line,to,92)}<span>${MON_NAMES[line][to]}</span></div>
+  </div>
+  <div class="omi-msg">${esc(p.ticker)} の相棒が進化した！</div>
+  <div class="mbtns"><button class="btn grn wide" onclick="closeModal()">上等！</button></div>`);
+  evoFanfare();
+  shisa('happy','ピピーッ！進化イベントを検知！'+p.ticker+'の相棒、オメデトウございマス！',8000);
+}
+
+/* ============ QUANT ENGINE & MARKET ARENA ============ */
+MON_SPR.bullmon=[["..3..........3..","..30........03..","..300000000003..","...0111111110...","..011211112110..","..01w1k11w1k110.",".0111111111110..",".0112111111210..",".011100ww001110.","..01110ww011110.","..0110wwww0110..","..011100w001110.","...0111111110...","...0110..0110...","...0220..0220...","....00....00...."]];MON_SPR.bearmon=[["...00......00...","..0110....0110..","..0111000011100.","...011111111100.","..01w1k11w1k110.",".01111111111110.",".01121111112110.",".011100ww001110.",".0111100w011110.",".01110wwww01110.",".011100ww001110.","..011111111110..","..0111211211100.","...01113311100..","...0330..0330...","....00....00...."]];
+MON_PAL.bullmon={'1':'#2fe6a7','2':'#12a06b','3':'#ffb454'};MON_PAL.bearmon={'1':'#ff4d6d','2':'#b02845','3':'#ffb454'};
+
+function rets(a){const r=[];for(let i=1;i<a.length;i++)r.push(a[i]/a[i-1]-1);return r}
+function rsi14(cs){if(!cs||cs.length<15)return null;let g=0,l=0;for(let i=cs.length-14;i<cs.length;i++){const d=cs[i]-cs[i-1];if(d>=0)g+=d;else l-=d}if(g===0&&l===0)return 50;if(l===0)return 100;return Math.round(100-100/(1+g/l))}
+function volAnn(cs){if(!cs||cs.length<12)return null;const r=rets(cs);const m=r.reduce((a,b)=>a+b,0)/r.length;const v=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,r.length-1));return v*Math.sqrt(252)*100}
+function corrOf(a,b){const n=Math.min(a.length,b.length);if(n<12)return null;const ra=rets(a.slice(-n)),rb=rets(b.slice(-n));const m=x=>x.reduce((s,v)=>s+v,0)/x.length;const ma=m(ra),mb=m(rb);let num=0,da=0,db=0;for(let i=0;i<ra.length;i++){num+=(ra[i]-ma)*(rb[i]-mb);da+=(ra[i]-ma)**2;db+=(rb[i]-mb)**2}const den=Math.sqrt(da*db);return den?num/den:null}
+function betaOf(a,b){const n=Math.min(a.length,b.length);if(n<12)return null;const ra=rets(a.slice(-n)),rb=rets(b.slice(-n));const m=x=>x.reduce((s,v)=>s+v,0)/x.length;const ma=m(ra),mb=m(rb);let cov=0,vb=0;for(let i=0;i<ra.length;i++){cov+=(ra[i]-ma)*(rb[i]-mb);vb+=(rb[i]-mb)**2}return vb?cov/vb:null}
+function portSeries(){
+  const ps=(S.positions||[]).filter(p=>p.shares>0&&S.spark&&S.spark[p.ticker]&&S.spark[p.ticker].length>5);
+  if(!ps.length)return null;
+  const n=Math.min(...ps.map(p=>S.spark[p.ticker].length));
+  if(n<6)return null;
+  const out=[];
+  for(let i=0;i<n;i++){let v=0;ps.forEach(p=>{const cs=S.spark[p.ticker];v+=p.shares*cs[cs.length-n+i]});out.push(v)}
+  return out;
+}
+function riskPanel(){
+  const ps=(S.positions||[]);if(!ps.length)return '';
+  const vals=ps.map(p=>p.shares*(p.price||p.avgCost));const tot=vals.reduce((a,b)=>a+b,0)||1;
+  const hhi=Math.round(vals.reduce((a,v)=>a+(v/tot)**2,0)*100);
+  const port=portSeries();const spy=(S.spark||{}).SPY;
+  let b=null,cr=null,vol=null,mdd=null;
+  if(port&&port.length>11){
+    vol=volAnn(port.slice(-31));
+    let pk=-Infinity;mdd=0;port.slice(-31).forEach(v=>{pk=Math.max(pk,v);mdd=Math.min(mdd,(v/pk-1)*100)});
+  }
+  if(port&&spy&&spy.length>11){b=betaOf(port.slice(-31),spy.slice(-31));cr=corrOf(port.slice(-31),spy.slice(-31));}
+  const g=(v,f)=>v==null?'—':f(v);
+  const verdict=hhi>60?'一点集中の構え。コア以外はサイズ管理を丁寧に':hhi>40?'集中度高め。分散か枠管理を意識':'分散は許容レンジ';
+  return `<div class="panel"><div class="ptitle">RISK SCAN<span class="r">30日ウィンドウ</span></div>
+   <div class="gate-stats gs5" style="grid-template-columns:repeat(5,1fr)">
+    <div class="gs"><small>集中度</small><b class="${hhi>60?'redc':hhi>40?'ambc':'grnc'}">${hhi}</b><i>HHI</i></div>
+    <div class="gs"><small>β</small><b>${g(b,v=>Math.abs(v)>9?'—':v.toFixed(2))}</b><i>vs SPY</i></div>
+    <div class="gs"><small>相関</small><b>${g(cr,v=>v.toFixed(2))}</b><i>vs SPY</i></div>
+    <div class="gs"><small>ボラ</small><b class="${vol>60?'ambc':''}">${g(vol,v=>Math.round(v)+'%')}</b><i>年率</i></div>
+    <div class="gs"><small>最大DD</small><b class="${mdd<-15?'redc':''}">${g(mdd,v=>v.toFixed(1)+'%')}</b><i>30日</i></div>
+   </div>
+   <div class="riskvd">${verdict}${spy?'':'（β/相関は同期後に算出）'}</div></div>`;
+}
+/* ---- MARKET ARENA（週間 vs S&P500） ---- */
+function arenaCalc(){
+  const spy=(S.spark||{}).SPY;const port=portSeries();
+  if(!spy||spy.length<6||!port||port.length<6)return null;
+  const k=Math.min(6,port.length,spy.length);
+  const pr=(port[port.length-1]/port[port.length-k]-1)*100;
+  const sr=(spy[spy.length-1]/spy[spy.length-k]-1)*100;
+  return{pr,sr,alpha:pr-sr,dir:sr>=0?'bull':'bear'};
+}
+function wkStr(ts){const t=new Date(ts);const on=new Date(t.getFullYear(),0,1);const wk=Math.ceil((((t-on)/864e5)+on.getDay()+1)/7);return t.getFullYear()+'-W'+String(wk).padStart(2,'0')}
+function arenaSettle(){
+  const a=arenaCalc();if(!a)return;
+  S.arena=S.arena||{log:[],week:null,last:null};
+  const wk=wkStr(Date.now());
+  if(S.arena.week&&S.arena.week!==wk&&S.arena.last){
+    const win=S.arena.last.alpha>0;
+    S.arena.log.unshift({w:S.arena.week,alpha:+S.arena.last.alpha.toFixed(2),win});
+    S.arena.log=S.arena.log.slice(0,26);
+    if(win){(S.positions||[]).forEach(p=>p.fedExp=(p.fedExp||0)+10);evoFanfare();shisa('happy','先週の週間バトル、勝利を確認！相棒全員にEXP+10を配布シマシタ！',9000);}
+    else shisa('normal','先週は僅差で敗北…今週は規律で巻き返しマショウ、相棒',7000);
+  }
+  S.arena.week=wk;S.arena.last={pr:+a.pr.toFixed(3),sr:+a.sr.toFixed(3),alpha:+a.alpha.toFixed(3),dir:a.dir};
+}
+function arenaPanel(){
+  const a=arenaCalc();
+  const log=(S.arena&&S.arena.log)||[];
+  const w=log.filter(x=>x.win).length,l=log.length-w;
+  let stk=0;for(const x of log){if(x.win)stk++;else break}
+  if(!a)return `<div class="panel"><div class="ptitle">MARKET ARENA<span class="r">週間 vs S&P500</span></div><div class="empty">⟳同期でデータが揃うと、S&P500との週間バトル開幕デス</div></div>`;
+  const ps=S.positions||[];let hero=null,hm=null;
+  ps.forEach(p=>{const m=monCalc(p);if(!hm||m.lv>hm.lv){hm=m;hero=p}});
+  if(!hero)return '';
+  const myHP=Math.round(Math.max(8,Math.min(92,50+a.alpha*8)));
+  const boss=a.dir==='bull'?'bullmon':'bearmon';
+  const bn=a.dir==='bull'?'ブルモン':'ベアモン';
+  S.dex=S.dex||{};if(!S.dex[boss]){S.dex[boss]=true;save()}
+  const msg=a.alpha>=1?'圧倒中！市場をアウトパフォーム中デス':a.alpha>=0?'僅差でリード。この集中を維持デス':a.alpha>-1?'接戦デス。規律で削り返しマショウ':'押され気味…無理せず守りを推奨シマス';
+  return `<div class="panel"><div class="ptitle">MARKET ARENA<span class="r">通算${w}勝${l}敗${stk>=2?`・${stk}連勝中`:''}</span></div>
+  <div class="vsrow">
+    <div class="vscell">${monSVG(hm.line,hm.stage,54)}<span>${esc(hero.ticker)}軍団</span><div class="hp"><i style="width:${myHP}%;background:var(--green);color:var(--green)"></i></div><b class="${a.pr>=0?'grnc':'redc'}">${pct(a.pr)}</b></div>
+    <div class="vsmid">VS<b class="${a.alpha>=0?'grnc':'redc'}">α ${pct(a.alpha)}</b><span>5営業日</span></div>
+    <div class="vscell">${monSVG(boss,0,54)}<span>${bn}<small> S&P500</small></span><div class="hp"><i style="width:${100-myHP}%;background:${a.dir==='bull'?'#2fe6a7':'#ff4d6d'};color:${a.dir==='bull'?'#2fe6a7':'#ff4d6d'}"></i></div><b class="${a.sr>=0?'grnc':'redc'}">${pct(a.sr)}</b></div>
+  </div>
+  <div class="arenamsg">${msg}</div></div>`;
+}
+/* ---- DAILY MISSION ---- */
+function dailyInit(){const d=todayStr();if(!S.daily||S.daily.d!==d)S.daily={d,sync:false,task:false,log:false,done:false}}
+function missionMark(k){
+  dailyInit();
+  if(S.daily[k])return;
+  S.daily[k]=true;
+  if(S.daily.sync&&S.daily.task&&S.daily.log&&!S.daily.done){
+    S.daily.done=true;
+    S.missionAllCnt=(S.missionAllCnt||0)+1;
+    (S.positions||[]).forEach(p=>p.fedExp=(p.fedExp||0)+5);
+    beep(784,.09);setTimeout(()=>beep(1046,.13),130);
+    shisa('happy','デイリーミッション全達成！ボーナスEXP+5を配布デス',7000);
+  }
+  save();
+}
+function missionPanel(){
+  dailyInit();
+  const M=[['sync','⟳ 価格を同期する'],['task','✓ DOを1つ消化する'],['log','📓 日誌を書く／🔋充電する']];
+  const done=M.filter(([k])=>S.daily[k]).length;
+  return `<div class="panel"><div class="ptitle">DAILY MISSION<span class="r">${done}/3${S.daily.done?'・報酬受取済':''}</span></div>
+  <div class="missrow">${M.map(([k,lb])=>`<span class="miss ${S.daily[k]?'on':''}">${lb}</span>`).join('')}</div>
+  </div>`;
+}
+
+/* ============ LINK: セッション時計・発注電卓・作戦会議・暗号クラウド ============ */
+function usSession(){
+  try{
+    const f=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+    const p=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));
+    const t=(+p.hour%24)*60+(+p.minute);
+    if(p.weekday==='Sat'||p.weekday==='Sun')return{k:'closed',label:'休場',sub:'週末'};
+    if(t>=570&&t<960){const lf=960-t;return{k:'open',label:'ザラ場',sub:`引けまで${Math.floor(lf/60)}h${String(lf%60).padStart(2,'0')}m`}}
+    if(t>=240&&t<570){const lf=570-t;return{k:'pre',label:'プレ',sub:`寄りまで${Math.floor(lf/60)}h${String(lf%60).padStart(2,'0')}m`}}
+    if(t>=960&&t<1200)return{k:'after',label:'アフター',sub:'時間外取引'};
+    return{k:'closed',label:'休場',sub:'次の寄り待ち'};
+  }catch(e){return{k:'closed',label:'—',sub:''}}
+}
+/* ---- ORDER PLANNER ---- */
+let OP=null;
+function orderPlanner(pre){
+  OP=null;
+  openModal(`<h3>ORDER PLANNER — リスク逆算</h3>
+  <div class="frow2">
+    <div class="frow"><label>ティッカー</label><input id="op-t" value="${esc(pre&&pre.t||'')}" style="text-transform:uppercase" oninput="opCalc()"></div>
+    <div class="frow"><label>リスク許容（枠の%）</label><input id="op-r" type="number" step="0.1" min="0.1" value="1" oninput="opCalc()"></div>
+  </div>
+  <div class="frow2">
+    <div class="frow"><label>エントリー $</label><input id="op-e" type="number" step="0.01" value="${pre&&pre.e||''}" oninput="opCalc()"></div>
+    <div class="frow"><label>損切り $</label><input id="op-s" type="number" step="0.01" value="${pre&&pre.s||''}" oninput="opCalc()"></div>
+  </div>
+  <div class="frow"><label>利確 $（任意・R/R計算用）</label><input id="op-k" type="number" step="0.01" oninput="opCalc()"></div>
+  <div id="op-out" class="opout">エントリーと損切りを入れると株数を逆算します</div>
+  <div class="mbtns"><button class="btn ghost" onclick="closeModal()">閉じる</button><button class="btn" id="op-do" onclick="opToDo()" disabled>DOに追加</button><button class="btn grn" id="op-pos" onclick="opToPos()" disabled>ポジ下書き</button></div>`);
+  opCalc();
+}
+function opCalc(){
+  const gv=id=>parseFloat((($(id)||{}).value)||'')||0;
+  const t=((($('#op-t')||{}).value)||'').trim().toUpperCase();
+  const e=gv('#op-e'),s=gv('#op-s'),k=gv('#op-k'),rp=gv('#op-r')||1;
+  const fx=S.settings.usdJpy||150,frame=S.settings.frameJpy||0;
+  const out=$('#op-out');if(!out)return;
+  const setBtn=on=>['#op-do','#op-pos'].forEach(i=>{const b=$(i);if(b)b.disabled=!on});
+  if(!e||!s||e<=s){OP=null;setBtn(false);out.innerHTML=(e&&s&&e<=s)?'<span class="redc">損切りはエントリーより下に置いてください</span>':'エントリーと損切りを入れると株数を逆算します';return}
+  const riskJpy=frame*rp/100;
+  const perShare=e-s;
+  const sh=Math.max(0,Math.floor(riskJpy/(perShare*fx)));
+  const costJ=sh*e*fx,lossJ=sh*perShare*fx;
+  const over=costJ>frame;
+  const rr=k>e?((k-e)/perShare):null;
+  OP={t,e,s,k:k>e?k:null,sh,rp};
+  setBtn(sh>0&&!!t);
+  out.innerHTML=`
+   <div class="oprow"><span>逆算株数</span><b class="cync">${sh} 株</b></div>
+   <div class="oprow"><span>必要資金</span><b class="${over?'redc':''}">${fmtJpy(costJ)}${over?'（枠超過⚠）':''}</b></div>
+   <div class="oprow"><span>想定損失（損切り時）</span><b class="redc">-${fmtJpy(lossJ)}＝枠の${rp}%</b></div>
+   ${rr?`<div class="oprow"><span>リスクリワード</span><b class="${rr>=2?'grnc':'ambc'}">1 : ${rr.toFixed(2)}${rr<1.5?'（薄い）':''}</b></div>`:''}
+   ${sh===0?'<div class="oprow"><span class="redc">この損切り幅では枠に対して1株も持てません</span></div>':''}`;
+}
+function opToDo(){
+  if(!OP||!OP.sh||!OP.t)return;
+  const txt=`${OP.t}: ${OP.sh}株 打診（IN ${OP.e} / 損切 ${OP.s}${OP.k?` / 利確 ${OP.k}`:''}）`;
+  if((S.plan.dos||[]).some(d=>d.text===txt)){toast('既にDOにあります');return}
+  S.plan.dos.push({id:uid(),text:txt,done:false});
+  beep(880);save();closeModal();renderAll();toast('DOに追加しました');
+}
+function opToPos(){
+  if(!OP||!OP.sh||!OP.t)return;
+  S.positions.push({id:uid(),ticker:OP.t,name:'',shares:OP.sh,avgCost:OP.e,price:OP.e,changePct:0,priceAt:new Date().toISOString(),role:'trade',action:'check',stop:'',take:'',stopPx:OP.s,takePx:OP.k||null,next:'約定後に取得値を実値へ修正',memo:'ORDER PLANNER下書き',bornAt:new Date().toISOString(),monStage:0});
+  beep(990,.1);save();closeModal();renderAll();toast('下書きポジ作成（GUARDIAN監視ON）');
+  shisa('normal','下書き作成完了デス。約定後は取得値の更新をお忘れなく',6000);
+}
+/* ---- BUDDY 作戦会議 ---- */
+let councilBusy=false;
+function councilOpen(){renderCouncil('')}
+function renderCouncil(keep){
+  const msgs=(S.council||[]).map(m=>`<div class="cmsg ${m.r==='a'?'a':'u'}">${m.r==='a'?`<span class="cavatar">${shisaSVG('normal')}</span>`:''}<div class="cbody">${esc(m.t).replace(/\n/g,'<br>')}</div>${m.r==='a'?`<button class="cspeak" onclick="speakTxt(this)" data-t="${esc(m.t)}">🔊</button>`:''}</div>`).join('');
+  openModal(`<h3>BUDDY 作戦会議</h3>
+  <div class="cwrap" id="cwrap">${msgs||'<div class="empty">ピピッ！相場のこと、何でも聞いてクダサイ。保有・司令・禁止ルールは把握済みデス</div>'}${councilBusy?`<div class="cmsg a"><span class="cavatar">${shisaSVG('normal')}</span><div class="cbody">演算中デス<span class="cdots">…</span></div></div>`:''}</div>
+  <div class="crow"><input id="cin" placeholder="例) CRWV今から入るのはあり？" value="${esc(keep||'')}" onkeydown="if(event.key==='Enter')councilSend()"><button class="btn grn" onclick="councilSend()" ${councilBusy?'disabled':''}>送信</button></div>
+  <div class="chint"><a href="#" onclick="S.council=[];save();renderCouncil('');return false">🗑 履歴を消す</a> ・ 返答は参考情報。売買判断はあなたのルールとデータで</div>`);
+  const w=$('#cwrap');if(w)w.scrollTop=w.scrollHeight;
+  const ci=$('#cin');if(ci&&!councilBusy)ci.focus();
+}
+function councilPrompt(q){
+  const C=calc();
+  const pos=(S.positions||[]).map(p=>`${p.ticker} ${p.shares}株@$${p.avgCost}(現$${p.price},${p.role})`).join(' / ')||'なし';
+  const hist=(S.council||[]).slice(-9,-1).map(m=>(m.r==='u'?'相談者: ':'参謀: ')+m.t).join('\n');
+  return `あなたは「BUDDY」。相棒型の分析ロボットで、規律最優先の米国株アドバイザー。一人称は「ボク」、ユーザーは「相棒」と呼ぶ。口調は丁寧なロボット風（語尾の「デス／マス」をカタカナに、時々「ピピッ」等の機械音）。断定的な売買指示は出さず、本人のルール遵守・損切り設定・サイズ管理を促す。必要なら最新情報を調べてよい。回答は簡潔（最大250字、プレーンテキスト、箇条書き可）。
+
+# 相談者の現況
+- 司令ゲート: ${C.verdict}（${C.vreason}）
+- 保有: ${pos}
+- 監視: ${(S.watch||[]).join(', ')||'なし'}
+- トレード枠: ¥${(S.settings.frameJpy||0).toLocaleString('ja-JP')} / USD/JPY ${S.settings.usdJpy}
+- 禁止ルール: ${(S.plan.donts||[]).map(d=>d.text).join('・')||'なし'}
+
+# 直近の会話
+${hist||'（初回）'}
+
+# 相談
+${q}`;
+}
+async function councilSend(){
+  const inp=$('#cin');const q=(inp&&inp.value.trim())||'';
+  if(!q||councilBusy)return;
+  S.council=S.council||[];
+  S.council.push({r:'u',t:q,at:Date.now()});
+  S.council=S.council.slice(-30);save();
+  councilBusy=true;renderCouncil('');
+  const prompt=councilPrompt(q);
+  let text=null;
+  const base=(S.settings.apiBase||'').replace(/\/$/,'');
+  try{
+    const r=await fetch(base+'/api/ai-analyze',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},S.settings.apiToken?{'Authorization':'Bearer '+S.settings.apiToken}:{}),body:JSON.stringify({prompt})});
+    if(r.ok){const j=await r.json();text=j.text||null}
+  }catch(e){}
+  if(!text){
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1200,messages:[{role:'user',content:prompt}]})});
+      if(r.ok){const j=await r.json();text=(j.content||[]).map(c=>c.type==='text'?c.t||c.text:'').join('\n')||null}
+    }catch(e){}
+  }
+  councilBusy=false;
+  S.council.push({r:'a',t:text?String(text).trim().slice(0,2000):'（AI直結が未接続デス。RenderにANTHROPIC_API_KEYを設定するか、手動パイプラインをご利用クダサイ）',at:Date.now()});
+  S.council=S.council.slice(-30);save();renderCouncil('');
+  if(text)beep(760,.05);
+}
+function speakTxt(btn){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(btn.dataset.t);u.lang='ja-JP';u.rate=1.06;speechSynthesis.speak(u)}catch(e){}}
+/* ---- 暗号クラウド同期（Secret Gist + AES-GCM） ---- */
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyFromPass(pass,salt){
+  const enc=new TextEncoder();
+  const km=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encState(pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await keyFromPass(pass,salt);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(S)));
+  return JSON.stringify({v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)});
+}
+async function decState(pass,txt){
+  const o=JSON.parse(txt);
+  const key=await keyFromPass(pass,unb64(o.salt));
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const ghH=tk=>({'Authorization':'Bearer '+tk,'Accept':'application/vnd.github+json','Content-Type':'application/json'});
+async function cloudPush(){
+  const tk=S.settings.ghToken,ps=S.settings.cloudPass;
+  if(!tk||!ps){toast('設定にGitHubトークンと合言葉を入力');return}
+  toast('☁ 暗号化して保存中…');
+  try{
+    const body=await encState(ps);
+    const payload={description:'us-command encrypted backup',public:false,files:{'us-command.enc.json':{content:body}}};
+    let r;
+    if(S.settings.gistId){
+      r=await fetch('https://api.github.com/gists/'+S.settings.gistId,{method:'PATCH',headers:ghH(tk),body:JSON.stringify(payload)});
+      if(r.status===404){S.settings.gistId='';save();return cloudPush()}
+    }else{
+      r=await fetch('https://api.github.com/gists',{method:'POST',headers:ghH(tk),body:JSON.stringify(payload)});
+    }
+    if(!r.ok)throw new Error('gh'+r.status);
+    const j=await r.json();
+    if(j.id&&!S.settings.gistId){S.settings.gistId=j.id;save();renderLog()}
+    toast('☁ クラウド保存完了（暗号化済）');beep(990,.1);
+  }catch(e){toast('保存失敗: トークンのgist権限を確認')}
+}
+async function cloudPull(){
+  const tk=S.settings.ghToken,ps=S.settings.cloudPass,id=S.settings.gistId;
+  if(!tk||!ps||!id){toast('トークン・合言葉・Gist IDを設定');return}
+  if(!confirm('クラウドの内容で現在のデータを上書きします。よろしいですか？'))return;
+  toast('☁ 取得中…');
+  try{
+    const r=await fetch('https://api.github.com/gists/'+id,{headers:ghH(tk)});
+    if(!r.ok)throw 0;
+    const j=await r.json();
+    const f=j.files&&j.files['us-command.enc.json'];
+    let content=f&&f.content;
+    if(f&&f.truncated&&f.raw_url){const r2=await fetch(f.raw_url);content=await r2.text()}
+    const st=await decState(ps,content);
+    const keep={ghToken:tk,cloudPass:ps,gistId:id,apiBase:S.settings.apiBase,apiToken:S.settings.apiToken};
+    if(mergeState(st)){Object.assign(S.settings,keep);save();toast('☁ 復元完了');beep(990,.12);shisa('happy','同期完了。オカエリナサイ、相棒！',5000)}
+  }catch(e){toast('復元失敗: 合言葉かGist IDを確認')}
+}
+
+/* ============ LEGEND: 図鑑・実績・レポートカード・通知 ============ */
+const MON_LORE={
+ dragon:['深き琉球の海で眠る竜の卵。守護の血が流れている','生まれたての守り竜。角はまだ飾りさ〜','空を覚えた子竜。コア銘柄と共に育つ','雲を纏う成竜。嵐の日も持ち場を離れない','琉球神龍。首里の空から資産を見守る最終形態'],
+ shisa:['赤瓦の下で温められた獅子の卵','たてがみ自慢の豆獅子。よく吠えよく食べる','魔除け見習い。悪い値動きに唸り始める','阿形の成獅子。災いを噛み砕く守護者','王冠を戴く獅子王。屋根の上から全軍を統べる'],
+ whale:['潮の満ち引きが育てる海の卵','美ら海生まれの稚魚。星はまだ3つ','星紋が増え始めた子ジンベエ。悠々と泳ぐ','大海原の成体。慌てず騒がず大局を泳ぐ','星霜を纏う霊鯨。長期保有の化身'],
+ bird:['やんばるの森に隠された小さな卵','飛べないひな。でも足は速いさ〜','森を駆ける子クイナ。危険察知の名人','成鳥ヤンバルモン。森の異変を最初に叫ぶ','炎を纏う霊鳥。損失の灰から何度でも蘇る'],
+ bullmon:'強気相場の化身。角に触れる者は上昇に呑まれる',
+ bearmon:'弱気相場の主。爪の一撃は含み益を削り取る'};
+function dexCount(){
+ const d=S.dex||{};let n=0;
+ ['dragon','shisa','whale','bird'].forEach(l=>{if(d[l]!=null&&d[l]>=0)n+=d[l]+1});
+ if(d.bullmon)n++;if(d.bearmon)n++;
+ return n;
+}
+function dexModal(){
+ const d=S.dex||{};
+ const lines=['dragon','shisa','whale','bird'];
+ const rows=lines.map(ln=>{
+   const seen=(d[ln]!=null)?d[ln]:-1;
+   const cells=[0,1,2,3,4].map(st=>{
+     const dis=st<=seen;
+     return `<button class="dexc ${dis?'':'lock'}" ${dis?`onclick="dexInfo('${ln}',${st})"`:''}>${monSVG(ln,st,38)}${dis?'':'<span class="dexq">?</span>'}</button>`;
+   }).join('');
+   return `<div class="dexrow"><span class="dexln">${LINE_JA[ln]}</span><div class="dexcells">${cells}</div></div>`;
+ }).join('');
+ const boss=['bullmon','bearmon'].map(b=>{
+   const dis=!!d[b];
+   return `<button class="dexc ${dis?'':'lock'}" ${dis?`onclick="dexInfo('${b}',0)"`:''}>${monSVG(b,0,38)}${dis?'':'<span class="dexq">?</span>'}</button>`;
+ }).join('');
+ openModal(`<h3>モン図鑑<span style="float:right;color:var(--dim)">${dexCount()}/22</span></h3>
+ ${rows}
+ <div class="dexrow"><span class="dexln">相場の主</span><div class="dexcells">${boss}</div></div>
+ <div class="empty" style="padding-top:8px">未発見はシルエット。育成とバトルで解放されマス</div>
+ <div class="mbtns"><button class="btn ghost wide" onclick="closeModal()">閉じる</button></div>`);
+}
+function dexInfo(ln,st){
+ const isBoss=(ln==='bullmon'||ln==='bearmon');
+ const name=isBoss?(ln==='bullmon'?'ブルモン':'ベアモン'):MON_NAMES[ln][st];
+ const lore=isBoss?MON_LORE[ln]:MON_LORE[ln][st];
+ openModal(`<h3>図鑑 No.${isBoss?(ln==='bullmon'?'21':'22'):(['dragon','shisa','whale','bird'].indexOf(ln)*5+st+1)}</h3>
+ <div class="monhero">${monSVG(ln,st,110)}</div>
+ <div class="monname">${name}</div>
+ <div class="monmeta">${isBoss?'相場の主':LINE_JA[ln]+' ・ '+['タマゴ','幼年期','成長期','成熟期','究極体'][st]}</div>
+ <div class="omi-msg" style="margin-top:10px">${lore}</div>
+ <div class="mbtns"><button class="btn ghost" onclick="dexModal()">← 図鑑へ</button><button class="btn" onclick="closeModal()">閉じる</button></div>`);
+}
+/* ---- 実績 ---- */
+const TROPHIES=[
+ {id:'first_pos',n:'はじめの一歩',d:'初めてポジションを登録した',i:'🥚',c:s=>((s.positions||[]).length>0)||((s.journal||[]).length>0)},
+ {id:'first_stop',n:'規律の芽',d:'損切り発動価格を初設定',i:'🛡️',c:s=>(s.positions||[]).some(p=>p.stopPx)},
+ {id:'all_stop',n:'用心棒',d:'全トレードポジに損切り設定',i:'⚔️',c:s=>{const t=(s.positions||[]).filter(p=>p.role!=='core');return t.length>0&&t.every(p=>p.stopPx||p.stop)}},
+ {id:'first_evo',n:'初進化',d:'相棒が初めて進化した',i:'✨',c:s=>Object.entries(s.dex||{}).some(([k,v])=>typeof v==='number'&&v>=2)},
+ {id:'ultimate',n:'究極体',d:'相棒を究極体まで育てた',i:'👑',c:s=>Object.values(s.dex||{}).some(v=>v>=4)},
+ {id:'streak7',n:'皆勤の型',d:'7日連続で出動',i:'🔥',c:s=>!!(s.streak&&s.streak.n>=7)},
+ {id:'streak30',n:'鉄の意志',d:'30日連続で出動',i:'🗻',c:s=>!!(s.streak&&s.streak.n>=30)},
+ {id:'jr10',n:'記録者',d:'売買日誌を10件書いた',i:'📓',c:s=>(s.journal||[]).length>=10},
+ {id:'lesson5',n:'教訓コレクター',d:'教訓を5つ書いた',i:'💡',c:s=>(s.journal||[]).filter(j=>j.lesson).length>=5},
+ {id:'arena1',n:'初勝利',d:'週間バトルでS&P500に勝利',i:'🏆',c:s=>(((s.arena||{}).log)||[]).some(x=>x.win)},
+ {id:'arena3',n:'三連覇',d:'アリーナ3連勝',i:'🐉',c:s=>{const lg=((s.arena||{}).log)||[];let k=0;for(const x of lg){if(x.win)k++;else break}return k>=3}},
+ {id:'shadow60',n:'目利きの証',d:'SHADOW的中率60%以上（採点10件〜）',i:'🎯',c:s=>{const sh=(s.shadow||[]).filter(x=>x.px);const g=sh.map(x=>{const c2=priceOf(x.t);return c2?(c2/x.px-1):null}).filter(v=>v!=null);return g.length>=10&&g.filter(v=>v>0).length/g.length>=0.6}},
+ {id:'mission10',n:'一日一善',d:'デイリー全達成を10回',i:'✅',c:s=>(s.missionAllCnt||0)>=10},
+ {id:'hist30',n:'蓄えの人',d:'資産曲線を30日分育てた',i:'📈',c:s=>(s.history||[]).length>=30},
+ {id:'dex11',n:'観察者',d:'図鑑を半分（11体）解放',i:'📖',c:s=>dexCount()>=11},
+];
+function trophyCheck(){
+ S.trophies=S.trophies||{};
+ const newly=[];
+ TROPHIES.forEach(t=>{try{if(!S.trophies[t.id]&&t.c(S)){S.trophies[t.id]=todayStr();newly.push(t)}}catch(e){}});
+ if(newly.length){
+   save();
+   const t=newly[0];
+   beep(784,.1);setTimeout(()=>beep(1175,.15),150);
+   toast(`🏅 実績解除: ${t.n}${newly.length>1?` 他${newly.length-1}件`:''}`);
+   shisa('happy',`実績「${t.n}」解除！ピピーッ、お見事デス！`,7000);
+ }
+}
+function trophyPanel(){
+ const un=S.trophies||{};const got=TROPHIES.filter(t=>un[t.id]).length;
+ return `<div class="panel"><div class="ptitle">TROPHY ROOM<span class="r">${got}/${TROPHIES.length}</span></div>
+ <div class="trgrid">${TROPHIES.map(t=>{const g=un[t.id];
+   return `<div class="tr ${g?'on':''}"><span class="tri">${g?t.i:'🔒'}</span><div class="trtxt"><span class="trn">${g?t.n:'？？？'}</span><span class="trd">${esc(t.d)}${g?` ─ ${g}`:''}</span></div></div>`}).join('')}</div></div>`;
+}
+/* ---- 月次レポートカード ---- */
+function reportPanel(){
+ return `<div class="panel"><div class="ptitle">REPORT CARD<span class="r">月次成績表</span></div>
+ <div class="aisteps">今月の戦績＋最強の相棒を1枚の画像カードに。記録やSNS用に保存できます。</div>
+ <button class="btn wide" onclick="reportCard()">🖼 今月のカードを生成</button></div>`;
+}
+function rrc(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function drawMonCv(g,line,stage,x,y,sc){
+ const arr=MON_SPR[line]||MON_SPR.shisa;const grid=arr[stage]||arr[0];
+ const pal=Object.assign({},MON_COMMON,MON_PAL[line]||{});
+ for(let yy=0;yy<16;yy++)for(let xx=0;xx<16;xx++){const ch=grid[yy][xx];if(ch==='.')continue;g.fillStyle=pal[ch];g.fillRect(x+xx*sc,y+yy*sc,sc,sc)}
+}
+async function reportCard(){
+ try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
+ const W=1080,Ht=1350,cv=document.createElement('canvas');cv.width=W;cv.height=Ht;
+ const g=cv.getContext('2d');
+ g.fillStyle='#070b15';g.fillRect(0,0,W,Ht);
+ g.strokeStyle='rgba(56,189,248,.055)';g.lineWidth=2;
+ for(let x=0;x<=W;x+=90){g.beginPath();g.moveTo(x,0);g.lineTo(x,Ht);g.stroke()}
+ for(let y=0;y<=Ht;y+=90){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ const now=new Date();const ym=now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0');
+ const mkey=now.toISOString().slice(0,7);
+ g.fillStyle='#38e1ff';g.font='700 46px Rajdhani, sans-serif';g.fillText('US  COMMAND  ULTRA',64,96);
+ g.fillStyle='#dfe9f5';g.font='700 92px Rajdhani, sans-serif';g.fillText(ym+'  REPORT',64,196);
+ g.fillStyle='#5a6b85';g.font='600 26px sans-serif';g.fillText('米国株司令室 ─ 月次成績表',64,238);
+ /* 集計 */
+ const HM=(S.history||[]).filter(h=>h.d.startsWith(mkey));
+ const mRet=HM.length>1?((HM[HM.length-1].val/HM[0].val-1)*100):null;
+ const jr=(S.journal||[]).filter(j=>String(j.dt||'').startsWith(mkey));
+ const closed=jr.filter(j=>j.pnl!=null);
+ const pnl=closed.reduce((a,j)=>a+(j.pnl||0),0);
+ const wr=closed.length?Math.round(closed.filter(j=>j.pnl>0).length/closed.length*100):null;
+ const alog=((S.arena||{}).log)||[];const recentA=alog.slice(0,5);
+ const alpha=recentA.length?recentA.reduce((a,x)=>a+x.alpha,0)/recentA.length:null;
+ const awin=alog.filter(x=>x.win).length;
+ const best=closed.length?closed.reduce((a,b)=>(b.pnl>a.pnl?b:a)):null;
+ const worst=closed.length?closed.reduce((a,b)=>(b.pnl<a.pnl?b:a)):null;
+ const got=TROPHIES.filter(t=>(S.trophies||{})[t.id]).length;
+ const nn=v=>v==null?'—':v;
+ /* 統計ボックス */
+ const stats=[
+  ['月間リターン',mRet==null?'—':(mRet>=0?'+':'')+mRet.toFixed(1)+'%',mRet==null?'#8ea3bf':mRet>=0?'#2fe6a7':'#ff4d6d'],
+  ['実現損益',closed.length?(pnl>=0?'+':'')+'$'+Math.abs(pnl).toFixed(0):'—',pnl>=0?'#2fe6a7':'#ff4d6d'],
+  ['勝率',wr==null?'—':wr+'%',wr>=50?'#2fe6a7':'#ffb454'],
+  ['平均α/週',alpha==null?'—':(alpha>=0?'+':'')+alpha.toFixed(2)+'%',alpha>=0?'#2fe6a7':'#ff4d6d'],
+  ['アリーナ',alog.length?`${awin}勝${alog.length-awin}敗`:'—','#38e1ff'],
+  ['実績',`${got}/${TROPHIES.length}`,'#ffb454'],
+ ];
+ stats.forEach((st,i)=>{
+  const bx=64+(i%3)*328,by=300+Math.floor(i/3)*168,bw=296,bh=140;
+  g.fillStyle='#0c1322';rrc(g,bx,by,bw,bh,18);g.fill();
+  g.strokeStyle='rgba(56,189,248,.28)';g.lineWidth=2;rrc(g,bx,by,bw,bh,18);g.stroke();
+  g.fillStyle='#5a6b85';g.font='700 22px Rajdhani, sans-serif';g.fillText(st[0],bx+22,by+40);
+  g.fillStyle=st[2];g.font='700 52px Rajdhani, sans-serif';g.fillText(st[1],bx+22,by+104);
+ });
+ /* 資産曲線 */
+ const Hs=(S.history||[]).slice(-45);
+ g.fillStyle='#0c1322';rrc(g,64,668,952,240,18);g.fill();
+ g.strokeStyle='rgba(56,189,248,.28)';rrc(g,64,668,952,240,18);g.stroke();
+ g.fillStyle='#5a6b85';g.font='700 22px Rajdhani, sans-serif';g.fillText('EQUITY CURVE',86,704);
+ if(Hs.length>1){
+  const vs=Hs.map(h=>h.val);const mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+  const X=i=>96+i*(888/(vs.length-1)),Y=v=>888-((v-mn)/rg)*150;
+  const up=vs[vs.length-1]>=vs[0];
+  g.strokeStyle=up?'#2fe6a7':'#ff4d6d';g.lineWidth=4;g.beginPath();
+  vs.forEach((v,i)=>{i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v))});g.stroke();
+  g.fillStyle=up?'#2fe6a7':'#ff4d6d';g.beginPath();g.arc(X(vs.length-1),Y(vs[vs.length-1]),7,0,7);g.fill();
+  g.fillStyle='#8ea3bf';g.font='600 22px Rajdhani, sans-serif';
+  g.fillText('$'+vs[vs.length-1].toLocaleString('en-US',{maximumFractionDigits:0}),830,700);
+ }else{g.fillStyle='#5a6b85';g.font='600 24px sans-serif';g.fillText('（同期を重ねると曲線が育ちます）',330,800)}
+ /* 最強の相棒 */
+ let hero=null,hm=null;(S.positions||[]).forEach(p=>{const m=monCalc(p);if(!hm||m.lv>hm.lv){hm=m;hero=p}});
+ g.fillStyle='#0c1322';rrc(g,64,940,952,270,18);g.fill();
+ g.strokeStyle='rgba(255,180,84,.4)';rrc(g,64,940,952,270,18);g.stroke();
+ g.fillStyle='#5a6b85';g.font='700 22px Rajdhani, sans-serif';g.fillText('ACE PARTNER',86,976);
+ if(hero){
+  drawMonCv(g,hm.line,hm.stage,100,996,12);
+  g.fillStyle='#dfe9f5';g.font='700 48px sans-serif';g.fillText(MON_NAMES[hm.line][hm.stage],330,1050);
+  g.fillStyle='#38e1ff';g.font='700 34px Rajdhani, sans-serif';g.fillText(`Lv${hm.lv}  ・  ${hero.ticker}`,330,1102);
+  g.fillStyle='#8ea3bf';g.font='600 26px sans-serif';g.fillText(`${LINE_JA[hm.line]} ／ 育成${hm.days}日 ／ ${hm.plPct>=0?'+':''}${hm.plPct.toFixed(1)}%`,330,1146);
+  if(best){g.fillStyle='#2fe6a7';g.font='600 24px sans-serif';g.fillText(`BEST: ${best.ticker} +$${Math.abs(best.pnl).toFixed(0)}`,330,1186)}
+  if(worst&&worst.pnl<0){g.fillStyle='#ff4d6d';g.fillText(`WORST: ${worst.ticker} -$${Math.abs(worst.pnl).toFixed(0)}`,620,1186)}
+ }else{g.fillStyle='#5a6b85';g.font='600 26px sans-serif';g.fillText('ポジションなし',430,1080)}
+ /* フッター */
+ g.fillStyle='#ffb454';g.font='700 26px sans-serif';g.fillText(`🔥 出動ストリーク ${((S.streak||{}).n)||0}日`,64,1276);
+ g.fillStyle='#5a6b85';g.font='600 22px Rajdhani, sans-serif';g.fillText('GENERATED BY US COMMAND ULTRA v9 ─ BUDDY APPROVED ✓',64,1316);
+ const url=cv.toDataURL('image/png');
+ openModal(`<h3>MONTHLY REPORT ─ ${ym}</h3>
+ <img src="${url}" style="width:100%;border-radius:14px;border:1px solid var(--line);display:block">
+ <div class="mbtns"><button class="btn ghost" onclick="closeModal()">閉じる</button><a class="btn grn" style="text-align:center;text-decoration:none" download="us-command-${ym.replace('.','')}.png" href="${url}">画像を保存</a></div>`);
+ beep(880,.08);
+ shisa('happy','今月のレポートカード生成完了デス！良い記録デス、相棒',6000);
+}
+/* ---- 通知（Android/PC） ---- */
+async function notifSetup(){
+ if(!('Notification' in window)){toast('この環境は通知に未対応です');return}
+ try{
+   const p=await Notification.requestPermission();
+   S.settings.notifOn=(p==='granted');save();renderLog();
+   toast(p==='granted'?'通知を許可（GUARDIAN発報が届きます）':'通知は許可されませんでした');
+ }catch(e){toast('通知設定に失敗')}
+}
+function notify(msg){
+ try{
+   if(!S.settings.notifOn||!('Notification' in window)||Notification.permission!=='granted')return;
+   if(navigator.serviceWorker){
+     navigator.serviceWorker.ready.then(reg=>reg.showNotification('米国株司令室 GUARDIAN',{body:msg,icon:'icon-192.png',badge:'icon-192.png',tag:'uscmd-g'})).catch(()=>{});
+   }else{new Notification('米国株司令室 GUARDIAN',{body:msg})}
+ }catch(e){}
+}
+
+/* ============ NEXUS: AI直結・シャドー・チャート ============ */
+let AIS=null,aiBusy=false;
+async function checkAiSrc(){
+  if(AIS!==null)return AIS;
+  try{
+    const r=await fetch((S.settings.apiBase||'').replace(/\/$/,'')+'/api/ai-status');
+    if(r.ok){const j=await r.json();if(j.server){AIS={mode:'server',model:j.model||''};return AIS}}
+  }catch(e){}
+  AIS={mode:'manual'};return AIS;
+}
+async function updateAiSrcLabel(){
+  const el=$('#aisrc');if(!el)return;
+  const st=await checkAiSrc();
+  const el2=$('#aisrc');if(!el2)return;
+  el2.textContent=st.mode==='server'?`AI直結 ON（${st.model}）`:'直結を試行 / 手動OK';
+}
+async function aiAutoRun(mode){
+  if(aiBusy){toast('演算中デス。少々お待ちクダサイ');return}
+  const prompt=mode==='review'?buildReviewPrompt():buildPrompt();
+  aiBusy=true;
+  const b1=$('#aiAutoBtn'),b2=$('#aiRevBtn');if(b1)b1.disabled=true;if(b2)b2.disabled=true;
+  const st=$('#aisrc');if(st)st.textContent='分析中…（30〜90秒）';
+  shisa('normal',mode==='review'?'直近2週間を解析シマス…少々お待ちクダサイ':'AIコアに照会中…Web調査込みで30〜90秒デス',90000);
+  let text=null,err='';
+  const base=(S.settings.apiBase||'').replace(/\/$/,'');
+  try{
+    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),115000);
+    const r=await fetch(base+'/api/ai-analyze',{method:'POST',signal:ctl.signal,
+      headers:Object.assign({'Content-Type':'application/json'},S.settings.apiToken?{'Authorization':'Bearer '+S.settings.apiToken}:{}),
+      body:JSON.stringify({prompt})});
+    clearTimeout(to);
+    if(r.ok){const j=await r.json();text=j.text||null}
+    else if(r.status===503)err='no_key';
+    else err='server_'+r.status;
+  }catch(e){err='unreachable'}
+  if(!text){
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:4500,messages:[{role:'user',content:prompt}],tools:[{type:'web_search_20250305',name:'web_search'}]})});
+      if(r.ok){const j=await r.json();text=(j.content||[]).map(c=>c.type==='text'?c.text:'').filter(Boolean).join('\n')||null}
+    }catch(e){}
+  }
+  aiBusy=false;if(b1)b1.disabled=false;if(b2)b2.disabled=false;
+  if(!text){
+    if(st)st.textContent='自動NG → 手動で';
+    shisa('normal','自動回線が不通デス。①プロンプト生成→AIに貼付→③で反映してクダサイ',9000);
+    toast(err==='no_key'?'RenderにANTHROPIC_API_KEY未設定（README参照）':'自動分析に届かず。手動パイプラインをどうぞ');
+    return;
+  }
+  if(st)st.textContent='反映中…';
+  const ok=mode==='review'?applyReviewText(text):applyAiText(text);
+  if(st)st.textContent=ok?'完了':'解析失敗（貼付欄で再試行可）';
+  if(!ok&&$('#aibox'))$('#aibox').value=text;
+}
+/* ---- 週次レビュー ---- */
+function buildReviewPrompt(){
+  const now=new Date();const cutoff=Date.now()-14*864e5;const c=new Date(cutoff);
+  const jr=(S.journal||[]).filter(j=>new Date(j.dt)>=cutoff).map(j=>`- ${j.dt} ${j.side==='BUY'?'買':'売'} ${j.ticker} ${j.shares}株@$${j.price}${j.pnl!=null?` 損益$${j.pnl}`:''}${j.tag?` [${j.tag}]`:''}${j.lesson?` 教訓:${j.lesson}`:''}`).join('\n')||'取引なし';
+  const hist=(S.history||[]).slice(-14).map(h=>`${h.d}: $${h.val}`).join(' / ')||'記録なし';
+  const dos=(S.plan.dos||[]);
+  return `あなたは規律重視のトレードコーチ。以下の直近2週間の記録をレビューし、最後に指定スキーマのJSONを \`\`\`json コードブロック1個だけで出力してください。前後に文章は書かない。
+
+## 資産推移（USD評価額）
+${hist}
+
+## 売買記録
+${jr}
+
+## 本日のタスク消化
+${dos.filter(d=>d.done).length}/${dos.length}
+
+## 禁止ルール（DON'T）
+${(S.plan.donts||[]).map(d=>'- '+d.text).join('\n')||'なし'}
+
+## 依頼
+良かった点3つ・改善点3つ・来週のアクション3つ・総合評価(A〜E)・3〜5文の総括。禁止ルール遵守と損切り規律の観点を最重視。
+
+\`\`\`json
+{"review":{"period":"${c.getMonth()+1}/${c.getDate()}〜${now.getMonth()+1}/${now.getDate()}","grade":"B","summary":"3〜5文の総括","good":["…","…","…"],"bad":["…","…","…"],"next":["…","…","…"]}}
+\`\`\``;
+}
+function applyReviewText(raw){
+  try{
+    let t=String(raw).trim();const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)t=m[1];
+    const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)throw 0;
+    const j=JSON.parse(t.slice(a,b+1));const r=j.review;if(!r)throw 0;
+    S.reviews=S.reviews||[];
+    S.reviews.unshift({id:uid(),at:new Date().toISOString(),period:r.period||'',grade:r.grade||'',summary:r.summary||'',good:(r.good||[]).map(String),bad:(r.bad||[]).map(String),next:(r.next||[]).map(String)});
+    S.reviews=S.reviews.slice(0,12);
+    save();renderAll();
+    shisa('happy','週次レビュー生成完了デス！記録タブをドウゾ',7000);
+    toast('週次レビューを保存（記録タブ）');beep(990,.12);
+    return true;
+  }catch(e){toast('レビュー解析失敗: JSONを確認');return false}
+}
+function revPanel(){
+  const r=(S.reviews||[])[0];if(!r)return '';
+  const li=a=>(a&&a.length?a.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="mut">—</li>');
+  return `<div class="panel"><div class="ptitle">WEEKLY REVIEW<span class="r">${esc(r.period||'')}・評価 <b class="cync">${esc(r.grade||'—')}</b></span></div>
+    <div class="rev-sum">${esc(r.summary||'')}</div>
+    <div class="bb" style="margin-top:9px">
+      <div class="bulls"><h5>◎ GOOD</h5><ul>${li(r.good)}</ul></div>
+      <div class="bears"><h5>△ 改善</h5><ul>${li(r.bad)}</ul></div>
+    </div>
+    ${(r.next&&r.next.length)?`<div class="rev-next"><h5>▶ 来週のアクション</h5>${r.next.map(x=>`<div class="rev-act">▶ ${esc(x)}</div>`).join('')}</div>`:''}
+  </div>`;
+}
+/* ---- SHADOW TRACKER ---- */
+function priceOf(t){
+  const p=(S.positions||[]).find(x=>x.ticker===t);if(p&&p.price)return p.price;
+  const q=(S.watchQuotes||{})[t];if(q&&q.price)return q.price;
+  const sp=(S.spark||{})[t];if(sp&&sp.length)return sp[sp.length-1];
+  return null;
+}
+function shadowIngest(rank){
+  S.shadow=S.shadow||[];const d=new Date().toISOString().slice(0,10);
+  (rank||[]).forEach(r=>{
+    if(!r.t)return;
+    if(S.shadow.some(s=>s.t===r.t&&s.d===d))return;
+    const v=priceOf(r.t);
+    S.shadow.unshift({id:uid(),t:r.t,d,a:r.a,s:r.s,px:v?+(+v).toFixed(4):null});
+  });
+  S.shadow=S.shadow.slice(0,60);
+}
+function shadowPanel(){
+  const all=S.shadow||[];
+  if(!all.length)return `<div class="panel"><div class="ptitle">SHADOW TRACKER</div><div class="empty">AI分析を反映すると、推奨時の価格を記録して答え合わせを自動化します</div></div>`;
+  const graded=all.map(s=>{if(!s.px)return null;const c=priceOf(s.t);return c?(c/s.px-1)*100:null}).filter(v=>v!=null);
+  const hit=graded.length?Math.round(graded.filter(v=>v>0).length/graded.length*100):0;
+  const avg=graded.length?graded.reduce((a,b)=>a+b,0)/graded.length:0;
+  const rows=all.slice(0,14).map(s=>{
+    const c=s.px?priceOf(s.t):null;const dpc=(s.px&&c)?(c/s.px-1)*100:null;
+    return `<div class="shrow"><span class="sh-d">${s.d.slice(5)}</span><b>${esc(s.t)}</b><span class="sh-a">${s.a==='probe'?'打診':'監視'}</span><span class="sh-px">${s.px?'$'+s.px:'記録待ち'}</span><b class="sh-dp ${dpc==null?'mut':dpc>=0?'grnc':'redc'}">${dpc==null?'—':pct(dpc)}</b></div>`;
+  }).join('');
+  return `<div class="panel"><div class="ptitle">SHADOW TRACKER<span class="r">${graded.length?`上昇率${hit}%・平均${pct(avg)}`:'採点待ち'}</span></div>${rows}
+  <div class="empty" style="padding:6px 0 0">推奨日→現在の騰落。AIの目利きを検証（採点は同期で更新）</div></div>`;
+}
+/* ---- 30日チャートモーダル ---- */
+function chartModal(tk){
+  const cs=(S.spark||{})[tk];
+  if(!cs||cs.length<2){toast('チャートデータなし。⟳同期後に開けます');return}
+  const p=(S.positions||[]).find(x=>x.ticker===tk);
+  const W=320,H=190,pad=12;
+  let mn=Math.min(...cs),mx=Math.max(...cs);
+  if(p){[p.avgCost,p.stopPx,p.takePx].forEach(v=>{if(v){mn=Math.min(mn,v);mx=Math.max(mx,v)}})}
+  const rg=(mx-mn)||1;
+  const px=i=>pad+i*(W-pad*2)/(cs.length-1);
+  const py=v=>H-pad-(v-mn)*(H-pad*2)/rg;
+  const pts=cs.map((v,i)=>px(i).toFixed(1)+','+py(v).toFixed(1)).join(' ');
+  const up=cs[cs.length-1]>=cs[0];const col=up?'#2fe6a7':'#ff4d6d';
+  const cur=cs[cs.length-1];
+  const maPath=(nn,cc)=>{const pp=[];for(let i=nn-1;i<cs.length;i++){let s2=0;for(let k2=i-nn+1;k2<=i;k2++)s2+=cs[k2];pp.push(px(i).toFixed(1)+','+py(s2/nn).toFixed(1))}return pp.length>1?`<polyline points="${pp.join(' ')}" fill="none" stroke="${cc}" stroke-width="1" opacity=".85"/>`:''};
+  const rsiV=rsi14(cs);
+  const hl=(v,c,lb)=>v?`<line x1="${pad}" x2="${W-pad}" y1="${py(v).toFixed(1)}" y2="${py(v).toFixed(1)}" stroke="${c}" stroke-width="1" stroke-dasharray="4 3" opacity=".85"/><text x="${W-pad}" y="${(py(v)-3).toFixed(1)}" fill="${c}" font-size="8.5" text-anchor="end" font-family="Rajdhani">${lb} $${v}</text>`:'';
+  openModal(`<h3>${tk} — 3 MONTHS</h3>
+  <svg viewBox="0 0 ${W} ${H}" style="width:100%;background:var(--panel2);border-radius:12px;border:1px solid var(--line)">
+    <polyline points="${pts} ${px(cs.length-1).toFixed(1)},${H-pad} ${px(0).toFixed(1)},${H-pad}" fill="${up?'rgba(47,230,167,.08)':'rgba(255,77,109,.08)'}" stroke="none"/>
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" style="filter:drop-shadow(0 0 5px ${col})"/>
+    ${maPath(5,'#8fe9ff')}${maPath(25,'#ffb454')}
+    ${p?hl(p.avgCost,'#8ea3bf','取得'):''}${p?hl(p.stopPx,'#ff4d6d','損切'):''}${p?hl(p.takePx,'#2fe6a7','利確'):''}
+    <circle cx="${px(cs.length-1).toFixed(1)}" cy="${py(cur).toFixed(1)}" r="3" fill="${col}"/>
+  </svg>
+  <div class="eqmeta" style="margin-top:8px"><span>安 $${Math.min(...cs).toFixed(2)}</span><b style="color:${col}">$${cur.toFixed(2)}</b><span>高 $${Math.max(...cs).toFixed(2)}</span></div>
+  <div class="eqmeta"><span style="color:#8fe9ff">─ MA5</span><span class="${rsiV>=70?'redc':rsiV<=30?'grnc':'mut'}">RSI ${rsiV??'—'}</span><span style="color:#ffb454">─ MA25</span></div>
+  <div class="mbtns"><button class="btn ghost" onclick="closeModal()">閉じる</button>${p?`<button class="btn" onclick="closeModal();openPos('${p.id}')">編集</button>`:''}</div>`);
+}
+/* ---- What-if シミュレーター ---- */
+function simPnl(v){
+  const sh=parseFloat(($('#f-sh')||{}).value)||0;
+  const av=parseFloat(($('#f-avg')||{}).value)||0;
+  const pl=(v-av)*sh;const el=$('#f-simout');
+  if(el)el.innerHTML=`$${(+v).toFixed(2)} なら <b class="${pl>=0?'grnc':'redc'}">${fmtUsd(pl)}</b>（${fmtJpy(pl*(S.settings.usdJpy||150))}）`;
+}
+/* ---- 出動ストリーク ---- */
+function bumpStreak(){
+  const d=new Date().toISOString().slice(0,10);
+  S.streak=S.streak||{last:'',n:0};
+  if(S.streak.last===d)return;
+  const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+  S.streak.n=(S.streak.last===y)?(S.streak.n+1):1;
+  S.streak.last=d;save();
+}
+
+/* ============ IO / SYNC ============ */
+function mergeState(inc){
+  if(!inc||typeof inc!=='object'||!inc.positions){toast('v2形式ではありません');return false}
+  S=Object.assign(structuredClone(SEED),inc);
+  S.settings=Object.assign({},SEED.settings,inc.settings||{});
+  save();renderAll();return true;
+}
+function importPaste(){try{const j=JSON.parse($('#pastebox').value);if(mergeState(j)){toast('取込完了');beep(990,.1)}}catch(e){toast('JSON解析エラー')}}
+function importFile(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{if(mergeState(JSON.parse(r.result))){toast('取込完了');beep(990,.1)}}catch(e){toast('JSON解析エラー')}};r.readAsText(f);el.value=''}
+function exportJson(){
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='us-command-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  toast('書き出しました')}
+function resetAll(){if(!confirm('全データを初期状態に戻します。よろしいですか？'))return;S=structuredClone(SEED);save();renderAll();toast('初期化しました')}
+function recordHistory(){
+  const CC=calc();const d=new Date().toISOString().slice(0,10);
+  S.history=S.history||[];
+  const pt={d,val:+CC.val.toFixed(2),pnl:+CC.pnl.toFixed(2),fx:CC.fx};
+  const ex=S.history.find(h=>h.d===d);
+  if(ex)Object.assign(ex,pt);else S.history.push(pt);
+  if(S.history.length>180)S.history=S.history.slice(-180);
+}
+function guardianScan(){
+  const day=new Date().toISOString().slice(0,10);
+  S.alarmLog=S.alarmLog||{};
+  const th=+S.settings.alarmPct||0;
+  const fire=[];
+  const mark=(k,msg)=>{if(S.alarmLog[k]!==day){S.alarmLog[k]=day;fire.push(msg)}};
+  (S.positions||[]).forEach(p=>{
+    if(p.stopPx&&p.price&&p.price<=p.stopPx)mark('st:'+p.ticker,`⛔ STOP HIT ${p.ticker} $${p.price}`);
+    else if(p.takePx&&p.price&&p.price>=p.takePx)mark('tk:'+p.ticker,`🎯 利確帯 ${p.ticker} $${p.price}`);
+    if(th&&Math.abs(p.changePct||0)>=th)mark('mv:'+p.ticker,`⚡ 急変動 ${p.ticker} ${pct(p.changePct||0)}`);
+  });
+  if(th)Object.entries(S.watchQuotes||{}).forEach(([w,q])=>{if(Math.abs(q.changePct||0)>=th)mark('mv:'+w,`⚡ 急変動 ${w} ${pct(q.changePct||0)}`)});
+  if(fire.length){S.liveAlerts=fire.concat(S.liveAlerts||[]).slice(0,8);shisa('alert','⚠ アラート検知！ '+fire[0],9000);bark();notify(fire[0]);toast(fire[0]);return true}
+  return false;
+}
+function alarm(){beep(1200,.09,.07);setTimeout(()=>beep(900,.09,.07),130);setTimeout(()=>beep(700,.16,.07),260)}
+let lastAuto=0;
+async function botSync(auto){
+  lastAuto=Date.now();
+  const base=(S.settings.apiBase||'').replace(/\/$/,'');
+  const syms=[...new Set([...(S.positions||[]).map(p=>p.ticker),...(S.watch||[]),...(S.shadow||[]).map(s=>s.t)])].filter(Boolean);
+  if(!syms.length){if(!auto)toast('同期する銘柄がありません');return}
+  if(!auto)toast('価格同期中…');
+  try{
+    const res=await fetch(base+'/api/quotes?symbols='+encodeURIComponent(syms.join(',')),{headers:S.settings.apiToken?{'Authorization':'Bearer '+S.settings.apiToken}:{}});
+    if(!res.ok)throw new Error('http '+res.status);
+    const j=await res.json();
+    let n=0;const now=new Date().toISOString();
+    S.spark=S.spark||{};
+    (S.positions||[]).forEach(p=>{const q=j.quotes&&j.quotes[p.ticker];if(q&&q.price!=null){p.price=q.price;p.changePct=q.changePct??p.changePct;p.priceAt=q.at||now;if(q.closes&&q.closes.length>1)S.spark[p.ticker]=q.closes;n++}});
+    S.watchQuotes=S.watchQuotes||{};
+    (S.watch||[]).forEach(w=>{const q=j.quotes&&j.quotes[w];if(q&&q.price!=null){S.watchQuotes[w]={price:q.price,changePct:q.changePct??0,at:q.at||now};if(q.closes&&q.closes.length>1)S.spark[w]=q.closes}});
+    (S.shadow||[]).forEach(s=>{const q=j.quotes&&j.quotes[s.t];if(q&&q.closes&&q.closes.length>1)S.spark[s.t]=q.closes;if(q&&q.price!=null&&!S.watchQuotes[s.t]&&!(S.positions||[]).find(p=>p.ticker===s.t))S.watchQuotes[s.t]={price:q.price,changePct:q.changePct??0,at:q.at||now}});
+    if(j.quotes&&j.quotes.SPY){const q=j.quotes.SPY;if(q.closes&&q.closes.length>1)S.spark.SPY=q.closes;}
+    if(j.fx&&j.fx.usdJpy){S.settings.usdJpy=Math.round(j.fx.usdJpy*100)/100;S.settings.fxAt=j.fx.at||now;S.settings.fxSource='api'}
+    (S.shadow||[]).forEach(s=>{if(s.px==null){const v=priceOf(s.t);if(v)s.px=+(+v).toFixed(4)}});
+    recordHistory();
+    arenaSettle();
+    missionMark('sync');
+    const hit=guardianScan();
+    save();renderAll();
+    if(hit)alarm();
+    if(!auto){toast(`同期完了（${n}銘柄更新）`);beep(990,.1);if(Math.random()<.4)shisa('normal',pick(SHISA.synced),4500)}
+  }catch(e){if(!auto)toast('同期失敗: サーバー未接続/CORS')}
+}
+
+/* ============ MODAL / NAV / INIT ============ */
+function openModal(html){$('#modal').innerHTML=html;$('#modalbg').classList.add('on')}
+function closeModal(){$('#modalbg').classList.remove('on')}
+$('#modalbg').addEventListener('click',e=>{if(e.target.id==='modalbg')closeModal()});
+const renders={ops:renderOps,pos:renderPos,ai:renderAI,mkt:renderMkt,log:renderLog};
+let cur='ops';
+function switchTab(t){
+  cur=t;beep(760,.04,.04);
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('.tab').forEach(s=>s.classList.remove('on'));
+  const sec=$('#tab-'+t);sec.classList.add('on');
+  renders[t]();
+  if(Math.random()<.15)shisa('normal',pick(SHISA.tips),5500);
+  $('#fab').classList.toggle('show',t==='pos');
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+$('#fab').addEventListener('click',()=>openPos(''));
+$('#syncbtn').addEventListener('click',botSync);
+function renderAll(){renderHUD();renders[cur]();trophyCheck()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+setInterval(renderHUD,60000);
+renderAll();
+bumpStreak();
+shisaSet('normal');shisaApply();
+setTimeout(()=>botSync(true),900);
+setTimeout(shisaGreet,2100);
+setInterval(()=>{const m=+S.settings.autoSyncMin||0;if(m>0&&Date.now()-lastAuto>=m*60000)botSync(true)},30000);
+const bootEl=$('#boot');
+setTimeout(()=>bootEl.classList.add('off'),1450);
+bootEl.addEventListener('click',()=>bootEl.classList.add('off'));
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>

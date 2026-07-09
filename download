@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: us-stock-command-ultra
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
